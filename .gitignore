@@ -37,3 +37,7 @@ Thumbs.db
 application-prod.properties
 *.env
 .env
+
+# ── Dashboard ─────────────────────────────────────────────
+spylens-dashboard/dist/
+.env.local

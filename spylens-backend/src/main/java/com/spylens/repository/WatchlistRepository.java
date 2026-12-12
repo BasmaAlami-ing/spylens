@@ -11,6 +11,10 @@ public interface WatchlistRepository extends JpaRepository<Watchlist, Long> {
     boolean existsByUserIdAndProductId(Long userId, Long productId);
     boolean existsByUserIdAndStoreId(Long userId, Long storeId);
 
+    // US26 — indicateurs du dashboard
+    long countByUserIdAndProductIsNotNull(Long userId);
+    long countByUserIdAndStoreIsNotNullAndProductIsNull(Long userId);
+
     // US20 — boutiques suivies (store_id renseigné, product_id vide)
     List<Watchlist> findByUserIdAndStoreIsNotNullAndProductIsNull(Long userId);
     Optional<Watchlist> findByUserIdAndStoreIdAndProductIsNull(Long userId, Long storeId);

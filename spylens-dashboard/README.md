@@ -1,0 +1,30 @@
+# SpyLens : dashboard web
+
+Tableau de bord de la veille concurrentielle (React 18 + Vite + TypeScript).
+Il utilise l'API Spring Boot et le même compte que l'extension Chrome.
+
+## Lancer
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+```
+
+L'API doit tourner sur `http://localhost:8080`. Pour une autre adresse, copier `.env.example`
+en `.env.local` et changer `VITE_API_URL`. Côté backend, l'adresse du dashboard doit être autorisée
+dans `spylens.cors.allowed-origins` (par défaut `http://localhost:5173,http://localhost:4173`).
+
+```bash
+npm run build        # vérification TypeScript + build dans dist/
+npm run preview      # sert dist/ sur http://localhost:4173
+```
+
+## Pages
+
+| Page | US | Route API |
+|---|---|---|
+| Vue d'ensemble : produits suivis, changements, alertes actives, boutiques | US26 | `GET /dashboard/summary?days=7` |
+| Courbe de prix | US27 | à venir |
+| Tableau comparatif | US28 | à venir |
+| Historique des alertes | US29 | à venir |
+| Export CSV | US30 | à venir |
