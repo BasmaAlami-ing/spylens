@@ -3,6 +3,7 @@ import LoginForm from "./LoginForm";
 import PriceChart from "./PriceChart";
 import AlertsList from "./AlertsList";
 import StoresPanel from "./StoresPanel";
+import PriceComparison from "./PriceComparison";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -134,6 +135,8 @@ export default function App() {
     setError("");
     setProduct(null);
     setFollowed(false);
+    setProductId(null);      // évite d'afficher l'historique / la comparaison du produit précédent
+    setPriceHistory([]);
 
     try {
       // Toujours récupérer l'URL courante au moment du clic
@@ -389,6 +392,16 @@ export default function App() {
                  onClick={() => setShowLogin(true)}>
                 <u>Connectez-vous</u> pour utiliser la surveillance.
               </p>
+            )}
+
+            {/* US21 — Comparaison entre boutiques (après « Suivre ») */}
+            {state === "result" && token && productId && (
+              <PriceComparison
+                apiBase={API_BASE}
+                token={token}
+                productId={productId}
+                onUnauthorized={handleLogout}
+              />
             )}
           </>
         )}

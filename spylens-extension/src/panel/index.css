@@ -419,3 +419,58 @@ body {
   cursor: pointer;
 }
 .icon-btn:hover { color: #dc2626; background: #fef2f2; }
+
+/* ── Comparaison (US21) ───────────────────────────────────── */
+.cmp {
+  margin-top: 20px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 12px;
+}
+
+.cmp__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.cmp__table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  padding: 4px 6px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.cmp__table td {
+  padding: 7px 6px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: top;
+}
+.cmp__num { text-align: right; }
+
+.cmp__row--best td { background: #f0fdf4; }
+.cmp__row--best .cmp__price { color: #16a34a; }
+
+.cmp__store a {
+  display: block;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #1e293b;
+  font-weight: 600;
+  text-decoration: none;
+}
+.cmp__store a:hover { color: #3b82f6; text-decoration: underline; }
+
+.cmp__here { font-size: 10px; color: #94a3b8; }
+.cmp__price { font-weight: 700; white-space: nowrap; }
+.cmp__tag { display: table; margin: 3px 0 0 auto; font-size: 10px; }
+
+.badge--amber { background: #fef3c7; color: #b45309; }
+
+.cmp__note {
+  margin-top: 8px;
+  font-size: 11px;
+  color: #b45309;
+  line-height: 1.4;
+}
