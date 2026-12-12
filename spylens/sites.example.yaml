@@ -1,0 +1,10 @@
+# Configuration par site : indiquez où se trouvent les informations sur la page.
+# Syntaxe d'un sélecteur : "css" ou "css@attribut".
+# Utilisé en priorité, avant Shopify / JSON-LD / heuristiques.
+
+exemple-boutique.com:
+  title: "h1.product-title"
+  price: "span.current-price"
+  image: "img.main-photo@src"
+  availability: "p.stock-status"
+  default_currency: "MAD"
