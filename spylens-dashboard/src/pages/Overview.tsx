@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiGet, UnauthorizedError } from "../api";
 import KpiCard from "../components/KpiCard";
 import { EVENT_LABELS, EVENT_TONE, formatDateTime, formatPrice, plural } from "../format";
+import { routeHref } from "../route";
 
 // ---------------------------------------------------------------------------
 // US26 — Vue d'ensemble : 4 indicateurs clés, chargés en moins de 3 secondes
@@ -133,7 +134,10 @@ export default function Overview({ token, onUnauthorized }: Props) {
                 {data.recentChanges.map((c, i) => (
                   <tr key={`${c.productId}-${c.occurredAt}-${i}`}>
                     <td className="nowrap muted">{formatDateTime(c.occurredAt)}</td>
-                    <td className="strong">{c.productTitle}</td>
+                    <td className="strong">
+                      <a className="link-row" href={routeHref("prices", { product: c.productId, days })}
+                         title="Voir la courbe de prix">{c.productTitle}</a>
+                    </td>
                     <td className="muted">{c.storeDomain}</td>
                     <td><span className={`chip chip--${EVENT_TONE[c.type] ?? "gray"}`}>{EVENT_LABELS[c.type] ?? c.type}</span></td>
                     <td className="num nowrap">

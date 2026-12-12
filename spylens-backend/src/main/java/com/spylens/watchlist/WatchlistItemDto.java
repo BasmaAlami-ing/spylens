@@ -6,5 +6,6 @@ public record WatchlistItemDto(
         String title,
         String url,
         String image,
-        String addedAt
+        String addedAt,
+        String storeDomain      // US27 : affiché dans le sélecteur de produit du dashboard
 ) {}

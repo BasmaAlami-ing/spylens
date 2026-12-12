@@ -3,19 +3,21 @@ import { loadSession, saveSession, Session } from "./api";
 import Sidebar, { NAV } from "./components/Sidebar";
 import Login from "./pages/Login";
 import Overview from "./pages/Overview";
+import PriceChartPage from "./pages/PriceChartPage";
+import { navigate, readRoute, Route } from "./route";
 
-/** Page courante lue dans l'adresse (#overview, #prices…) pour garder le bouton « précédent ». */
-function currentPage(): string {
-  const id = window.location.hash.replace("#", "");
-  return NAV.some((n) => n.id === id && n.ready) ? id : "overview";
+/** Page lue dans l'adresse (#prices?product=12) ; une page pas encore prête renvoie à la vue d'ensemble. */
+function currentRoute(): Route {
+  const r = readRoute();
+  return NAV.some((n) => n.id === r.page && n.ready) ? r : { page: "overview", params: new URLSearchParams() };
 }
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(() => loadSession());
-  const [page, setPage] = useState(currentPage);
+  const [route, setRoute] = useState<Route>(currentRoute);
 
   useEffect(() => {
-    const onHash = () => setPage(currentPage());
+    const onHash = () => setRoute(currentRoute());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -35,13 +37,16 @@ export default function App() {
   return (
     <div className="layout">
       <Sidebar
-        current={page}
+        current={route.page}
         email={session.email}
-        onNavigate={(id) => { window.location.hash = id; }}
+        onNavigate={(id) => navigate(id)}
         onLogout={handleLogout}
       />
       <main className="content">
-        {page === "overview" && <Overview token={session.token} onUnauthorized={handleLogout} />}
+        {route.page === "overview" && <Overview token={session.token} onUnauthorized={handleLogout} />}
+        {route.page === "prices" && (
+          <PriceChartPage token={session.token} params={route.params} onUnauthorized={handleLogout} />
+        )}
       </main>
     </div>
   );

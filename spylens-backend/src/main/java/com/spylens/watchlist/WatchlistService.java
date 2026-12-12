@@ -78,7 +78,8 @@ public class WatchlistService {
                         w.getProduct().getTitle(),
                         w.getProduct().getUrl(),
                         w.getProduct().getImage(),
-                        w.getAddedAt().toString()))
+                        w.getAddedAt().toString(),
+                        w.getProduct().getStore().getDomain()))
                 .toList();
     }
 

@@ -9,7 +9,7 @@ export interface NavItem {
 // Les pages des US suivantes apparaissent grisées jusqu'à leur réalisation
 export const NAV: NavItem[] = [
   { id: "overview", label: "Vue d'ensemble", icon: "▦", us: "US26", ready: true },
-  { id: "prices", label: "Courbe de prix", icon: "↗", us: "US27", ready: false },
+  { id: "prices", label: "Courbe de prix", icon: "↗", us: "US27", ready: true },
   { id: "compare", label: "Comparatif", icon: "⇄", us: "US28", ready: false },
   { id: "alerts", label: "Historique des alertes", icon: "🔔", us: "US29", ready: false },
   { id: "export", label: "Export CSV", icon: "⤓", us: "US30", ready: false },

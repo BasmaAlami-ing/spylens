@@ -24,7 +24,7 @@ npm run preview      # sert dist/ sur http://localhost:4173
 | Page | US | Route API |
 |---|---|---|
 | Vue d'ensemble : produits suivis, changements, alertes actives, boutiques | US26 | `GET /dashboard/summary?days=7` |
-| Courbe de prix | US27 | à venir |
+| Courbe de prix : 7/30/90 jours, baisses détectées marquées, choix du produit | US27 | `GET /dashboard/products/{id}/price-chart?days=30`, `GET /watchlist` |
 | Tableau comparatif | US28 | à venir |
 | Historique des alertes | US29 | à venir |
 | Export CSV | US30 | à venir |
