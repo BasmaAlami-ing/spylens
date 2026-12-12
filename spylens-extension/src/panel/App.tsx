@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import LoginForm from "./LoginForm";
 import PriceChart from "./PriceChart";
+import AlertsList from "./AlertsList";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -364,6 +365,11 @@ export default function App() {
                  onClick={() => setShowLogin(true)}>
                 <u>Connectez-vous</u> pour utiliser la surveillance.
               </p>
+            )}
+
+            {/* US19 — Activer / désactiver les alertes */}
+            {token && (
+              <AlertsList apiBase={API_BASE} token={token} onUnauthorized={handleLogout} />
             )}
           </>
         )}

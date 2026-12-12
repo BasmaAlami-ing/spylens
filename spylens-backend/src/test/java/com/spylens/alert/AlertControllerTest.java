@@ -96,6 +96,32 @@ class AlertControllerTest {
     }
 
     @Test
+    void disabled_state_is_persisted() throws Exception {
+        String resp = mockMvc.perform(post("/alerts").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(alertBody("PRICE_DROP", 10.0, "EMAIL")))
+                .andReturn().getResponse().getContentAsString();
+        Long id = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+                .readTree(resp).get("id").asLong();
+
+        mockMvc.perform(patch("/alerts/" + id + "/deactivate")
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        // Relecture depuis la base : l'état désactivé est conservé
+        mockMvc.perform(get("/alerts").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(id))
+                .andExpect(jsonPath("$[0].active").value(false));
+    }
+
+    @Test
+    void toggle_requires_auth() throws Exception {
+        mockMvc.perform(patch("/alerts/1/deactivate"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void delete_alert_removes_it() throws Exception {
         String resp = mockMvc.perform(post("/alerts").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
