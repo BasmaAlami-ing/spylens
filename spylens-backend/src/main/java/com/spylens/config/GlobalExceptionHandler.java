@@ -3,6 +3,7 @@ package com.spylens.config;
 import com.spylens.auth.EmailAlreadyUsedException;
 import com.spylens.auth.MessageResponse;
 import com.spylens.extraction.ExtractionException;
+import com.spylens.forecast.MlServiceException;
 import com.spylens.store.StoreException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +33,11 @@ public class GlobalExceptionHandler {
             .map(e -> e.getField() + ": " + e.getDefaultMessage())
             .collect(Collectors.joining("; "));
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new MessageResponse(msg));
+    }
+
+    @ExceptionHandler(MlServiceException.class)
+    public ResponseEntity<MessageResponse> handleMl(MlServiceException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(new MessageResponse(ex.getMessage()));
     }
 
     @ExceptionHandler(BadRequestException.class)

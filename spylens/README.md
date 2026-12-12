@@ -24,6 +24,18 @@ Sortie : JSON sur stdout, avertissements sur stderr. Code de sortie 1 si aucun p
 ## Ajouter un site qui n'est ni Shopify ni JSON-LD
 Copiez `sites.example.yaml` en `sites.yaml` et indiquez les sélecteurs CSS (`"css"` ou `"css@attribut"`).
 
+## Prévision du prix (US24)
+`POST /ml/forecast` prévoit le prix des 7 prochains jours avec ARIMA (`spylens/ml/forecast.py`),
+avec repli sur la prévision naïve (dernier prix connu). Spring Boot l'appelle via `GET /products/{id}/forecast`.
+```bash
+# lancer le service (extraction + prévision)
+uvicorn spylens.api:app --port 8000
+
+# comparer ARIMA à la prévision naïve sur le jeu de test (≈ 2 min 30)
+python -m spylens.ml.backtest
+```
+Méthode et résultats : [`docs/ml/US24-prevision-prix.md`](../docs/ml/US24-prevision-prix.md).
+
 ## Tests
 ```bash
 python -m pytest

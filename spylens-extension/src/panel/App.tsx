@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import LoginForm from "./LoginForm";
-import PriceChart from "./PriceChart";
+import PriceChart, { Forecast } from "./PriceChart";
 import AlertsList from "./AlertsList";
 import StoresPanel from "./StoresPanel";
 import PriceComparison from "./PriceComparison";
@@ -100,6 +100,8 @@ export default function App() {
   const [productId, setProductId] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>("product");
   const [anomalyDates, setAnomalyDates] = useState<string[]>([]);
+  const [forecast, setForecast] = useState<Forecast | null>(null);
+  const [forecastError, setForecastError] = useState("");
 
   // Charge l'URL de l'onglet actif et le token stocké
   useEffect(() => {
@@ -139,6 +141,8 @@ export default function App() {
     setProductId(null);      // évite d'afficher l'historique / la comparaison du produit précédent
     setPriceHistory([]);
     setAnomalyDates([]);
+    setForecast(null);
+    setForecastError("");
 
     try {
       // Toujours récupérer l'URL courante au moment du clic
@@ -227,6 +231,20 @@ export default function App() {
         setAnomalyDates(report.anomalies.map((a) => a.date));
       }
     } catch { /* silencieux */ }
+
+    // US24 — prévision du prix sur 7 jours (ARIMA)
+    try {
+      const res = await fetch(`${API_BASE}/products/${pid}/forecast`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setForecast(await res.json());
+      } else if (res.status === 503) {
+        setForecastError("Prévision indisponible : le service Python ne répond pas.");
+      }
+    } catch {
+      setForecastError("Prévision indisponible.");
+    }
   }
 
   // ── Fermer ───────────────────────────────────────────────
@@ -378,7 +396,13 @@ export default function App() {
                   )}
                   {/* Historique des prix */}
                   {productId && (
-                    <PriceChart points={priceHistory} currency={product.currency} anomalies={anomalyDates} />
+                    <PriceChart
+                      points={priceHistory}
+                      currency={product.currency}
+                      anomalies={anomalyDates}
+                      forecast={forecast}
+                      forecastError={forecastError}
+                    />
                   )}
                 </div>
               </div>

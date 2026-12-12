@@ -6,8 +6,9 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, HttpUrl
+from pydantic import BaseModel, Field, HttpUrl
 
+from .ml.forecast import forecast
 from .pipeline import Extractor
 from .parsers.generic import load_site_configs
 
@@ -147,6 +148,61 @@ def extract_store(req: StoreRequest) -> list[ProductOut]:
         )
         for p in result.products
     ]
+
+
+# ---------------------------------------------------------------------------
+# US24 — Prévision du prix (ARIMA)
+# ---------------------------------------------------------------------------
+class PricePointIn(BaseModel):
+    date: str = Field(description="Date ISO du relevé", examples=["2026-12-01T08:00:00Z"])
+    price: float = Field(gt=0, examples=[129.9])
+
+
+class ForecastRequest(BaseModel):
+    history: list[PricePointIn] = Field(min_length=1)
+    horizon: int = Field(default=7, ge=1, le=30)
+    until: Optional[str] = Field(default=None, description="Prolonge la série jusqu'à cette date (aujourd'hui)")
+
+
+class ForecastPointOut(BaseModel):
+    date: str
+    price: float
+    lower: float
+    upper: float
+
+
+class ForecastOut(BaseModel):
+    method: str
+    horizon: int
+    last_price: float
+    last_date: str
+    naive: float
+    history_days: int
+    reason: Optional[str]
+    points: list[ForecastPointOut]
+
+
+@app.post(
+    "/ml/forecast",
+    response_model=ForecastOut,
+    summary="Prévision du prix sur N jours (ARIMA, repli sur la prévision naïve)",
+)
+def ml_forecast(req: ForecastRequest) -> ForecastOut:
+    try:
+        f = forecast([(p.date, p.price) for p in req.history], horizon=req.horizon, until=req.until)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    return ForecastOut(
+        method=f.method,
+        horizon=req.horizon,
+        last_price=f.last_price,
+        last_date=f.last_date.isoformat(),
+        naive=f.naive,
+        history_days=f.history_days,
+        reason=f.reason,
+        points=[ForecastPointOut(date=p.day.isoformat(), price=p.price, lower=p.lower, upper=p.upper)
+                for p in f.points],
+    )
 
 
 @app.get("/health", summary="Vérification de l'état du service")

@@ -518,3 +518,17 @@ body {
   background: #ef4444;
   flex-shrink: 0;
 }
+
+/* ── Prévision (US24) ─────────────────────────────────────── */
+.forecast {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.5;
+  background: #f5f3ff;
+  color: #5b21b6;
+}
+.forecast--baisse { background: #f0fdf4; color: #166534; }
+.forecast--hausse { background: #fff7ed; color: #9a3412; }
+.forecast__meta { font-size: 10px; color: #64748b; }

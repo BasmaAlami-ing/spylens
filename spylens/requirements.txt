@@ -6,3 +6,7 @@ fastapi>=0.111
 uvicorn[standard]>=0.29
 httpx[cli]>=0.27
 pytest-asyncio>=0.23
+# US24 : prévision du prix (ARIMA)
+numpy>=2.0
+pandas>=2.2
+statsmodels>=0.14
