@@ -3,6 +3,7 @@ package com.spylens.config;
 import com.spylens.auth.EmailAlreadyUsedException;
 import com.spylens.auth.MessageResponse;
 import com.spylens.extraction.ExtractionException;
+import com.spylens.store.StoreException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -31,6 +32,11 @@ public class GlobalExceptionHandler {
             .map(e -> e.getField() + ": " + e.getDefaultMessage())
             .collect(Collectors.joining("; "));
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new MessageResponse(msg));
+    }
+
+    @ExceptionHandler(StoreException.class)
+    public ResponseEntity<MessageResponse> handleStore(StoreException ex) {
+        return ResponseEntity.status(ex.getStatus()).body(new MessageResponse(ex.getMessage()));
     }
 
     @ExceptionHandler(ExtractionException.class)

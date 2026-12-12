@@ -271,11 +271,7 @@ body {
 }
 
 /* ── Alertes (US19) ───────────────────────────────────────── */
-.alerts {
-  margin-top: 20px;
-  border-top: 1px solid #e2e8f0;
-  padding-top: 12px;
-}
+.alerts { margin: 0; }
 
 .alerts__header {
   display: flex;
@@ -371,3 +367,55 @@ body {
 .switch input:checked + .switch__slider::before { transform: translateX(14px); }
 .switch input:focus-visible + .switch__slider { outline: 2px solid #3b82f6; outline-offset: 2px; }
 .switch input:disabled + .switch__slider { opacity: 0.6; }
+
+/* ── Onglets (US20) ───────────────────────────────────────── */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0 8px;
+}
+
+.tabs__btn {
+  flex: 1;
+  padding: 9px 0 8px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+}
+.tabs__btn:hover { color: #1e293b; }
+.tabs__btn--active { color: #3b82f6; border-bottom-color: #3b82f6; }
+
+/* ── Boutiques (US20) ─────────────────────────────────────── */
+.store-form__row { display: flex; gap: 6px; }
+.store-form__row .field__input { flex: 1; min-width: 0; }
+.store-form__btn { flex: 0 0 auto; padding: 0 12px; }
+
+.success-box {
+  margin-top: 10px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 6px;
+  padding: 10px 12px;
+  color: #16a34a;
+  font-size: 13px;
+}
+
+.store-link { display: block; text-decoration: none; }
+.store-link:hover { color: #3b82f6; text-decoration: underline; }
+
+.icon-btn {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 14px;
+  line-height: 1;
+  padding: 4px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.icon-btn:hover { color: #dc2626; background: #fef2f2; }

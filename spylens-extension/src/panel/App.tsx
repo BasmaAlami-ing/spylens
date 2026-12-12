@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import LoginForm from "./LoginForm";
 import PriceChart from "./PriceChart";
 import AlertsList from "./AlertsList";
+import StoresPanel from "./StoresPanel";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -19,6 +20,13 @@ interface ProductData {
 }
 
 type PanelState = "idle" | "loading" | "result" | "error";
+type Tab = "product" | "stores" | "alerts";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "product", label: "Produit" },
+  { id: "stores", label: "Boutiques" },
+  { id: "alerts", label: "Alertes" },
+];
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -89,6 +97,7 @@ export default function App() {
     { date: string; price: number; currency: string | null; inStock: boolean | null }[]
   >([]);
   const [productId, setProductId] = useState<number | null>(null);
+  const [tab, setTab] = useState<Tab>("product");
 
   // Charge l'URL de l'onglet actif et le token stocké
   useEffect(() => {
@@ -266,6 +275,21 @@ export default function App() {
         </div>
       )}
 
+      {/* Onglets */}
+      {!showLogin && (
+        <nav className="tabs" role="tablist">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={tab === t.id}
+              className={`tabs__btn${tab === t.id ? " tabs__btn--active" : ""}`}
+              onClick={() => setTab(t.id)}
+            >{t.label}</button>
+          ))}
+        </nav>
+      )}
+
       {/* Corps */}
       <div className="body">
 
@@ -274,8 +298,8 @@ export default function App() {
           <LoginForm apiBase={API_BASE} onLogin={handleLogin} />
         )}
 
-        {/* Contenu principal */}
-        {!showLogin && (
+        {/* Onglet Produit */}
+        {!showLogin && tab === "product" && (
           <>
             {state === "idle" && (
               <div className="idle">
@@ -366,12 +390,26 @@ export default function App() {
                 <u>Connectez-vous</u> pour utiliser la surveillance.
               </p>
             )}
-
-            {/* US19 — Activer / désactiver les alertes */}
-            {token && (
-              <AlertsList apiBase={API_BASE} token={token} onUnauthorized={handleLogout} />
-            )}
           </>
+        )}
+
+        {/* Onglets Boutiques (US20) et Alertes (US19) : réservés aux utilisateurs connectés */}
+        {!showLogin && tab !== "product" && !token && (
+          <div className="idle">
+            <div className="idle__icon">🔒</div>
+            <p className="idle__text">
+              <u style={{ cursor: "pointer" }} onClick={() => setShowLogin(true)}>Connectez-vous</u>{" "}
+              pour gérer vos {tab === "stores" ? "boutiques" : "alertes"}.
+            </p>
+          </div>
+        )}
+
+        {!showLogin && tab === "stores" && token && (
+          <StoresPanel apiBase={API_BASE} token={token} currentUrl={currentUrl} onUnauthorized={handleLogout} />
+        )}
+
+        {!showLogin && tab === "alerts" && token && (
+          <AlertsList apiBase={API_BASE} token={token} onUnauthorized={handleLogout} />
         )}
       </div>
     </div>

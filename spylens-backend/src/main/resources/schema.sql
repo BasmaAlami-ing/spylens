@@ -39,6 +39,8 @@ CREATE TABLE IF NOT EXISTS price_snapshots (
     CONSTRAINT fk_snapshot_product FOREIGN KEY (product_id) REFERENCES products (id)
 );
 
+-- Une ligne = un produit suivi (product_id renseigné)
+--          ou une boutique concurrente suivie (store_id seul, US20).
 CREATE TABLE IF NOT EXISTS watchlists (
     id         BIGINT   NOT NULL AUTO_INCREMENT,
     user_id    BIGINT   NOT NULL,

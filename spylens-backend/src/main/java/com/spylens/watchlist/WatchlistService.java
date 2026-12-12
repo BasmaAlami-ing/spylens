@@ -50,6 +50,12 @@ public class WatchlistService {
             return productRepo.save(p);
         });
 
+        // US20 — la boutique du produit rejoint la liste des boutiques de l'utilisateur
+        Store store = product.getStore();
+        if (watchlistRepo.findByUserIdAndStoreIdAndProductIsNull(user.getId(), store.getId()).isEmpty()) {
+            watchlistRepo.save(new Watchlist(user, store));
+        }
+
         // Vérifier si déjà suivi — pas de doublon
         if (watchlistRepo.existsByUserIdAndProductId(user.getId(), product.getId())) {
             return new WatchlistResponse(product.getId(), product.getTitle(), true, "Produit déjà suivi");
