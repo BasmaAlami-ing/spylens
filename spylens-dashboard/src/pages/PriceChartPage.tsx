@@ -6,6 +6,7 @@ import { apiGet, UnauthorizedError } from "../api";
 import { formatDateTime, formatPrice, plural } from "../format";
 import { navigate, routeHref } from "../route";
 import ProductSelect, { EmptyFollowed, useFollowedProducts } from "../components/ProductSelect";
+import ExportButton from "../components/ExportButton";
 
 // ---------------------------------------------------------------------------
 // US27 — Courbe de prix par produit : période 7/30/90 j, baisses marquées
@@ -95,6 +96,10 @@ export default function PriceChartPage({ token, params, onUnauthorized }: Props)
         </div>
         <div className="toolbar toolbar--wrap">
           <ProductSelect options={options} value={productId} onChange={(id) => select(id)} />
+          {productId && (
+            <ExportButton path={`/exports/prices.csv?productId=${productId}&days=${days}`} token={token}
+                          fallbackName="spylens-prix.csv" onUnauthorized={onUnauthorized} label="⤓ CSV" />
+          )}
           <div className="segmented" role="group" aria-label="Période">
             {PERIODS.map((p) => (
               <button key={p} className={`segmented__btn${p === days ? " segmented__btn--on" : ""}`}

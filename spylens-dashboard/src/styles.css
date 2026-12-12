@@ -231,3 +231,16 @@ button { font: inherit; }
   .history__price { grid-area: price; text-align: right; }
   .history__pct { min-width: 0; }
 }
+
+/* ── Export CSV (US30) ────────────────────────────────────── */
+.export { margin-bottom: 16px; }
+.export__desc { font-size: 13px; margin: -6px 0 14px; }
+.export__filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.export__filters .field { margin-bottom: 0; }
+.export__filters select.field__input { width: 100%; background: var(--surface); }
+.export__actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+.export--help p { font-size: 13px; }
+.export-btn { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.export-btn__msg { font-size: 12px; color: #15803d; }
+.export-btn__msg--error { color: #b91c1c; }
+@media (max-width: 760px) { .export__filters { grid-template-columns: 1fr; } }

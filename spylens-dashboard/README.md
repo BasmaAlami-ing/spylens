@@ -28,4 +28,4 @@ npm run preview      # sert dist/ sur http://localhost:4173
 | Courbe de prix : 7/30/90 jours, baisses détectées marquées, choix du produit | US27 | `GET /dashboard/products/{id}/price-chart?days=30`, `GET /watchlist` |
 | Tableau comparatif : boutique, prix, stock ; tri par prix ; pastilles En stock / Rupture | US28 | `GET /products/{id}/comparison` |
 | Historique des alertes : liste datée, filtres produit / type, ancien → nouveau prix | US29 | `GET /alerts/history` |
-| Export CSV | US30 | à venir |
+| Export CSV pour Excel : relevés de prix (filtres produit / boutique / période) et historique des alertes | US30 | `GET /exports/prices.csv`, `GET /exports/alerts.csv` |

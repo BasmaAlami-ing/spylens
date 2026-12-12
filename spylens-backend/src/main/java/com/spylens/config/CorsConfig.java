@@ -28,7 +28,7 @@ public class CorsConfig {
         cfg.setAllowedOrigins(Arrays.stream(origins.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList());
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("Authorization", "Content-Type"));
-        cfg.setExposedHeaders(List.of("Content-Disposition"));   // US30 : nom du fichier CSV
+        cfg.setExposedHeaders(List.of("Content-Disposition", "X-Row-Count"));   // US30 : nom et taille du fichier CSV
         cfg.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

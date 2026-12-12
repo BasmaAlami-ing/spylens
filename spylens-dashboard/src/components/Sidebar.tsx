@@ -12,7 +12,7 @@ export const NAV: NavItem[] = [
   { id: "prices", label: "Courbe de prix", icon: "↗", us: "US27", ready: true },
   { id: "compare", label: "Comparatif", icon: "⇄", us: "US28", ready: true },
   { id: "alerts", label: "Historique des alertes", icon: "🔔", us: "US29", ready: true },
-  { id: "export", label: "Export CSV", icon: "⤓", us: "US30", ready: false },
+  { id: "export", label: "Export CSV", icon: "⤓", us: "US30", ready: true },
 ];
 
 interface Props {

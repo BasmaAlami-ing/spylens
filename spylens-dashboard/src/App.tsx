@@ -6,6 +6,7 @@ import Overview from "./pages/Overview";
 import PriceChartPage from "./pages/PriceChartPage";
 import ComparePage from "./pages/ComparePage";
 import AlertHistoryPage from "./pages/AlertHistoryPage";
+import ExportPage from "./pages/ExportPage";
 import { navigate, readRoute, Route } from "./route";
 
 /** Page lue dans l'adresse (#prices?product=12) ; une page pas encore prête renvoie à la vue d'ensemble. */
@@ -54,6 +55,9 @@ export default function App() {
         )}
         {route.page === "alerts" && (
           <AlertHistoryPage token={session.token} params={route.params} onUnauthorized={handleLogout} />
+        )}
+        {route.page === "export" && (
+          <ExportPage token={session.token} params={route.params} onUnauthorized={handleLogout} />
         )}
       </main>
     </div>

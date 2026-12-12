@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { apiGet, UnauthorizedError } from "../api";
 import { EVENT_LABELS, EVENT_TONE, formatChange, formatFullDate, formatPrice, plural } from "../format";
 import { navigate, routeHref } from "../route";
+import ExportButton from "../components/ExportButton";
+import { withQuery } from "../download";
 
 // ---------------------------------------------------------------------------
 // US29 — Historique des alertes : liste datée, récentes en premier,
@@ -107,6 +109,9 @@ export default function AlertHistoryPage({ token, params, onUnauthorized }: Prop
           {filtered && (
             <button className="btn btn--ghost" onClick={() => navigate("alerts")}>Effacer les filtres</button>
           )}
+          <ExportButton path={withQuery("/exports/alerts.csv", { productId, type })} token={token}
+                        fallbackName="spylens-alertes.csv" onUnauthorized={onUnauthorized}
+                        disabled={data?.total === 0} />
         </div>
       </header>
 
