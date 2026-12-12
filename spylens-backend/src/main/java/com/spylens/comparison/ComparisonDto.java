@@ -28,6 +28,8 @@ public record ComparisonDto(
             @Schema(description = "Prix le plus bas (même devise)")   boolean cheapest,
             @Schema(description = "Devise différente : non comparée") boolean currencyDiffers,
             @Schema(description = "Score de similarité (0 à 1)", example = "1.0")
-                                                                      double  matchScore
+                                                                      double  matchScore,
+            @Schema(description = "REFERENCE, AUTO (score ≥ seuil) ou CONFIRMED (confirmé à la main)",
+                    example = "AUTO")                                 String  matchStatus
     ) {}
 }

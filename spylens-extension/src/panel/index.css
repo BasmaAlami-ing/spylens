@@ -474,3 +474,30 @@ body {
   color: #b45309;
   line-height: 1.4;
 }
+
+/* ── Appariement (US22) ───────────────────────────────────── */
+.cmp__score { display: block; font-size: 10px; color: #64748b; }
+.cmp__score--ok { color: #16a34a; font-weight: 600; }
+.cmp__act { width: 22px; padding-left: 0 !important; padding-right: 0 !important; }
+
+.cmp__suggest { margin-top: 14px; }
+.cmp__suggest-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  margin-bottom: 6px;
+}
+.cmp__confirm { flex: 0 0 auto; padding: 5px 8px; font-size: 11px; }
+
+.cmp__rejected { margin-top: 10px; font-size: 11px; color: #94a3b8; line-height: 1.5; }
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 11px;
+  color: #3b82f6;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.link-btn:disabled { color: #94a3b8; cursor: wait; }

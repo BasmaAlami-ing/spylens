@@ -67,3 +67,18 @@ CREATE TABLE IF NOT EXISTS alerts (
     CONSTRAINT fk_alert_user    FOREIGN KEY (user_id)    REFERENCES users    (id),
     CONSTRAINT fk_alert_product FOREIGN KEY (product_id) REFERENCES products (id)
 );
+
+-- US22 : corrections manuelles d'appariement (paire rangée : product_a_id < product_b_id)
+CREATE TABLE IF NOT EXISTS product_matches (
+    id           BIGINT      NOT NULL AUTO_INCREMENT,
+    user_id      BIGINT      NOT NULL,
+    product_a_id BIGINT      NOT NULL,
+    product_b_id BIGINT      NOT NULL,
+    status       VARCHAR(10) NOT NULL,          -- CONFIRMED | REJECTED
+    created_at   DATETIME    NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_match_user      FOREIGN KEY (user_id)      REFERENCES users    (id),
+    CONSTRAINT fk_match_product_a FOREIGN KEY (product_a_id) REFERENCES products (id),
+    CONSTRAINT fk_match_product_b FOREIGN KEY (product_b_id) REFERENCES products (id),
+    CONSTRAINT uq_product_match   UNIQUE (user_id, product_a_id, product_b_id)
+);
