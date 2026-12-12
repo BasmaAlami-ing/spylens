@@ -4,6 +4,7 @@ import Sidebar, { NAV } from "./components/Sidebar";
 import Login from "./pages/Login";
 import Overview from "./pages/Overview";
 import PriceChartPage from "./pages/PriceChartPage";
+import ComparePage from "./pages/ComparePage";
 import { navigate, readRoute, Route } from "./route";
 
 /** Page lue dans l'adresse (#prices?product=12) ; une page pas encore prête renvoie à la vue d'ensemble. */
@@ -46,6 +47,9 @@ export default function App() {
         {route.page === "overview" && <Overview token={session.token} onUnauthorized={handleLogout} />}
         {route.page === "prices" && (
           <PriceChartPage token={session.token} params={route.params} onUnauthorized={handleLogout} />
+        )}
+        {route.page === "compare" && (
+          <ComparePage token={session.token} params={route.params} onUnauthorized={handleLogout} />
         )}
       </main>
     </div>

@@ -4,17 +4,12 @@ import {
 } from "recharts";
 import { apiGet, UnauthorizedError } from "../api";
 import { formatDateTime, formatPrice, plural } from "../format";
-import { navigate } from "../route";
+import { navigate, routeHref } from "../route";
+import ProductSelect, { EmptyFollowed, useFollowedProducts } from "../components/ProductSelect";
 
 // ---------------------------------------------------------------------------
 // US27 — Courbe de prix par produit : période 7/30/90 j, baisses marquées
 // ---------------------------------------------------------------------------
-
-interface WatchItem {
-  productId: number;
-  title: string;
-  storeDomain: string;
-}
 
 interface ChartPoint { date: string; price: number; inStock: boolean | null; kind: "START" | "SNAPSHOT" | "NOW" }
 interface Drop { date: string; oldPrice: number; newPrice: number; pct: number; latest: boolean }
@@ -46,24 +41,13 @@ const shortDate = (t: number) => new Date(t).toLocaleDateString("fr-FR", { day: 
 const signedPct = (v: number) => `${v > 0 ? "+" : ""}${v.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
 
 export default function PriceChartPage({ token, params, onUnauthorized }: Props) {
-  const [products, setProducts] = useState<WatchItem[] | null>(null);
+  const { products, error: listError } = useFollowedProducts(token, onUnauthorized);
   const [chart, setChart] = useState<PriceChart | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const days = PERIODS.includes(Number(params.get("days"))) ? Number(params.get("days")) : 30;
   const productId = Number(params.get("product")) || products?.[0]?.productId || null;
-
-  // Liste des produits suivis (une fois)
-  useEffect(() => {
-    apiGet<WatchItem[]>("/watchlist", token)
-      .then(setProducts)
-      .catch((e) => {
-        if (e instanceof UnauthorizedError) onUnauthorized();
-        setError(e instanceof Error ? e.message : "Erreur inconnue");
-        setProducts([]);
-      });
-  }, [token, onUnauthorized]);
 
   // Courbe du produit sélectionné, rechargée à chaque changement de produit ou de période
   useEffect(() => {
@@ -110,18 +94,7 @@ export default function PriceChartPage({ token, params, onUnauthorized }: Props)
           <p className="page__sub">L'évolution du prix d'un produit suivi et les baisses détectées.</p>
         </div>
         <div className="toolbar toolbar--wrap">
-          <label className="select">
-            <span className="visually-hidden">Produit</span>
-            <select
-              value={productId ?? ""}
-              onChange={(e) => select(Number(e.target.value))}
-              disabled={!options.length}
-            >
-              {options.map((p) => (
-                <option key={p.productId} value={p.productId}>{p.title} · {p.storeDomain}</option>
-              ))}
-            </select>
-          </label>
+          <ProductSelect options={options} value={productId} onChange={(id) => select(id)} />
           <div className="segmented" role="group" aria-label="Période">
             {PERIODS.map((p) => (
               <button key={p} className={`segmented__btn${p === days ? " segmented__btn--on" : ""}`}
@@ -133,13 +106,9 @@ export default function PriceChartPage({ token, params, onUnauthorized }: Props)
         </div>
       </header>
 
-      {error && <div className="alert alert--error">{error}</div>}
+      {(error || listError) && <div className="alert alert--error">{error || listError}</div>}
 
-      {products && products.length === 0 && !params.get("product") && (
-        <section className="card"><p className="empty">
-          Aucun produit suivi. Ouvrez la page d'un produit avec l'extension SpyLens et cliquez sur <strong>Suivre</strong>.
-        </p></section>
-      )}
+      {products && products.length === 0 && !params.get("product") && <EmptyFollowed />}
 
       {chart && (
         <>
@@ -159,9 +128,12 @@ export default function PriceChartPage({ token, params, onUnauthorized }: Props)
               <h2 className="card__title">
                 {chart.title} <span className="muted">· {chart.storeDomain}</span>
               </h2>
-              {chart.drops.length > 0 && (
-                <span className="legend"><span className="legend__dot" /> baisse détectée</span>
-              )}
+              <span className="chart-card__links">
+                {chart.drops.length > 0 && (
+                  <span className="legend"><span className="legend__dot" /> baisse détectée</span>
+                )}
+                <a className="link-action" href={routeHref("compare", { product: chart.productId })}>Comparer les boutiques →</a>
+              </span>
             </div>
 
             {data.length === 0 ? (

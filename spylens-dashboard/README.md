@@ -15,6 +15,7 @@ en `.env.local` et changer `VITE_API_URL`. Côté backend, l'adresse du dashboar
 dans `spylens.cors.allowed-origins` (par défaut `http://localhost:5173,http://localhost:4173`).
 
 ```bash
+npm test             # tests unitaires (Vitest)
 npm run build        # vérification TypeScript + build dans dist/
 npm run preview      # sert dist/ sur http://localhost:4173
 ```
@@ -25,6 +26,6 @@ npm run preview      # sert dist/ sur http://localhost:4173
 |---|---|---|
 | Vue d'ensemble : produits suivis, changements, alertes actives, boutiques | US26 | `GET /dashboard/summary?days=7` |
 | Courbe de prix : 7/30/90 jours, baisses détectées marquées, choix du produit | US27 | `GET /dashboard/products/{id}/price-chart?days=30`, `GET /watchlist` |
-| Tableau comparatif | US28 | à venir |
+| Tableau comparatif : boutique, prix, stock ; tri par prix ; pastilles En stock / Rupture | US28 | `GET /products/{id}/comparison` |
 | Historique des alertes | US29 | à venir |
 | Export CSV | US30 | à venir |
