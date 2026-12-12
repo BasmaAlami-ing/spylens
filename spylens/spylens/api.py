@@ -205,6 +205,70 @@ def ml_forecast(req: ForecastRequest) -> ForecastOut:
     )
 
 
+# ---------------------------------------------------------------------------
+# US25 — Probabilité de baisse (XGBoost)
+# ---------------------------------------------------------------------------
+_drop_model = None
+
+
+def _get_drop_model():
+    """Chargé à la première demande (le fichier pèse ~650 Ko)."""
+    global _drop_model
+    if _drop_model is None:
+        from .ml.drop_model import DropModel
+        _drop_model = DropModel()
+    return _drop_model
+
+
+class DropRequest(BaseModel):
+    history: list[PricePointIn] = Field(min_length=1)
+    until: Optional[str] = Field(default=None, description="Prolonge la série jusqu'à cette date (aujourd'hui)")
+
+
+class DropReasonOut(BaseModel):
+    feature: str
+    text: str
+    effect: str          # HAUSSE / BAISSE : effet sur la probabilité
+    contribution: float
+
+
+class DropOut(BaseModel):
+    probability: Optional[float] = Field(description="Entre 0 et 1 ; null si l'historique est trop court")
+    level: Optional[str] = Field(description="FORTE (≥ 60 %), MOYENNE (30-60 %), FAIBLE (< 30 %)")
+    horizon_days: int
+    drop_threshold_pct: float
+    history_days: int
+    reason: Optional[str]
+    model_trained_at: str
+    reasons: list[DropReasonOut]
+
+
+@app.post(
+    "/ml/drop-probability",
+    response_model=DropOut,
+    summary="Probabilité d'une baisse d'au moins 2 % dans les 7 prochains jours (XGBoost)",
+)
+def ml_drop_probability(req: DropRequest) -> DropOut:
+    try:
+        model = _get_drop_model()
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    try:
+        pred = model.predict([(p.date, p.price) for p in req.history], until=req.until)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    return DropOut(
+        probability=pred.probability,
+        level=pred.level,
+        horizon_days=model.meta["horizon_days"],
+        drop_threshold_pct=model.meta["drop_threshold"] * 100,
+        history_days=pred.history_days,
+        reason=pred.reason,
+        model_trained_at=model.meta["trained_at"],
+        reasons=[DropReasonOut(**r) for r in pred.reasons],
+    )
+
+
 @app.get("/health", summary="Vérification de l'état du service")
 def health() -> dict:
     return {"status": "ok"}

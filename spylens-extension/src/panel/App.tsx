@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import LoginForm from "./LoginForm";
 import PriceChart, { Forecast } from "./PriceChart";
+import DropProbability, { DropProbabilityData } from "./DropProbability";
 import AlertsList from "./AlertsList";
 import StoresPanel from "./StoresPanel";
 import PriceComparison from "./PriceComparison";
@@ -102,6 +103,8 @@ export default function App() {
   const [anomalyDates, setAnomalyDates] = useState<string[]>([]);
   const [forecast, setForecast] = useState<Forecast | null>(null);
   const [forecastError, setForecastError] = useState("");
+  const [dropProba, setDropProba] = useState<DropProbabilityData | null>(null);
+  const [dropError, setDropError] = useState("");
 
   // Charge l'URL de l'onglet actif et le token stocké
   useEffect(() => {
@@ -143,6 +146,8 @@ export default function App() {
     setAnomalyDates([]);
     setForecast(null);
     setForecastError("");
+    setDropProba(null);
+    setDropError("");
 
     try {
       // Toujours récupérer l'URL courante au moment du clic
@@ -244,6 +249,20 @@ export default function App() {
       }
     } catch {
       setForecastError("Prévision indisponible.");
+    }
+
+    // US25 — probabilité de baisse dans les 7 prochains jours (XGBoost)
+    try {
+      const res = await fetch(`${API_BASE}/products/${pid}/drop-probability`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setDropProba(await res.json());
+      } else if (res.status === 503) {
+        setDropError("Probabilité de baisse indisponible : le service Python ne répond pas.");
+      }
+    } catch {
+      setDropError("Probabilité de baisse indisponible.");
     }
   }
 
@@ -404,6 +423,7 @@ export default function App() {
                       forecastError={forecastError}
                     />
                   )}
+                  {productId && <DropProbability data={dropProba} error={dropError} />}
                 </div>
               </div>
             )}

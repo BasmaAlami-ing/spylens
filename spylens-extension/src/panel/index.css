@@ -532,3 +532,35 @@ body {
 .forecast--baisse { background: #f0fdf4; color: #166534; }
 .forecast--hausse { background: #fff7ed; color: #9a3412; }
 .forecast__meta { font-size: 10px; color: #64748b; }
+
+/* ── Probabilité de baisse (US25) ─────────────────────────── */
+.drop {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  font-size: 11px;
+  color: #334155;
+}
+.drop__head { display: flex; justify-content: space-between; align-items: baseline; }
+.drop__hint { color: #94a3b8; cursor: help; }
+.drop__value { font-size: 16px; }
+.drop__bar {
+  height: 6px;
+  margin: 5px 0 4px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+.drop__bar span { display: block; height: 100%; border-radius: 999px; }
+.drop__level { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+.drop__reasons { list-style: none; margin-top: 5px; display: flex; flex-direction: column; gap: 2px; color: #475569; }
+.drop__up { color: #16a34a; font-size: 9px; }
+.drop__down { color: #94a3b8; font-size: 9px; }
+
+.drop--forte   .drop__value, .drop--forte   .drop__level { color: #16a34a; }
+.drop--forte   .drop__bar span { background: #22c55e; }
+.drop--moyenne .drop__value, .drop--moyenne .drop__level { color: #b45309; }
+.drop--moyenne .drop__bar span { background: #f59e0b; }
+.drop--faible  .drop__value, .drop--faible  .drop__level { color: #64748b; }
+.drop--faible  .drop__bar span { background: #94a3b8; }

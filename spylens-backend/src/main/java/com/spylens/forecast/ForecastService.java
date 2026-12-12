@@ -40,8 +40,8 @@ public class ForecastService {
         this.clock        = clock;
     }
 
-    @Transactional(readOnly = true)
-    public ForecastDto forecast(Long productId) {
+    /** Relevés du produit, du plus ancien au plus récent (404 si produit inconnu ou sans relevé). */
+    private List<PriceSnapshot> snapshots(Long productId) {
         if (!productRepo.existsById(productId)) {
             throw new ResourceNotFoundException("Produit introuvable : " + productId);
         }
@@ -49,12 +49,37 @@ public class ForecastService {
         if (snaps.isEmpty()) {
             throw new ResourceNotFoundException("Aucun relevé de prix pour ce produit : impossible de prévoir.");
         }
+        return snaps;
+    }
 
-        List<MlClient.HistoryPoint> history = snaps.stream()
+    private static List<MlClient.HistoryPoint> history(List<PriceSnapshot> snaps) {
+        return snaps.stream()
                 .map(s -> new MlClient.HistoryPoint(s.getCollectedAt().toString(), s.getPrice().doubleValue()))
                 .toList();
-        // La série est prolongée jusqu'à aujourd'hui (dernier prix reporté) : la prévision part de demain
-        MlClient.PythonForecast f = mlClient.forecast(history, HORIZON, LocalDate.now(clock).toString());
+    }
+
+    /** La série est prolongée jusqu'à aujourd'hui (dernier prix reporté) : la prévision part de demain. */
+    private String today() {
+        return LocalDate.now(clock).toString();
+    }
+
+    // ── US25 : probabilité de baisse ─────────────────────────────────────
+    @Transactional(readOnly = true)
+    public DropProbabilityDto dropProbability(Long productId) {
+        MlClient.PythonDrop d = mlClient.dropProbability(history(snapshots(productId)), today());
+        return new DropProbabilityDto(
+                productId, d.probability(), d.level(), d.horizonDays(), d.dropThresholdPct(),
+                d.historyDays(), d.reason(), d.modelTrainedAt(),
+                d.reasons().stream()
+                        .map(r -> new DropProbabilityDto.Reason(r.feature(), r.text(), r.effect()))
+                        .toList());
+    }
+
+    // ── US24 : prévision du prix ─────────────────────────────────────────
+    @Transactional(readOnly = true)
+    public ForecastDto forecast(Long productId) {
+        List<PriceSnapshot> snaps = snapshots(productId);
+        MlClient.PythonForecast f = mlClient.forecast(history(snaps), HORIZON, today());
 
         double last = f.lastPrice();
         double end  = f.points().isEmpty() ? last : f.points().get(f.points().size() - 1).price();

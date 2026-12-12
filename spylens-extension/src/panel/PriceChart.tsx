@@ -169,7 +169,7 @@ export default function PriceChart({ points, currency, anomalies = [], forecast,
       )}
       {forecast && forecast.method === "NAIVE" && (
         <p className="forecast__meta" style={{ marginTop: 4 }}>
-          Prévision : prix supposé stable à {fmt(forecast.naive)} ({forecast.reason}).
+          Prévision : prix supposé stable à {fmt(forecast.naive)} — {forecast.reason}.
         </p>
       )}
       {!forecast && forecastError && <p className="forecast__meta" style={{ marginTop: 4 }}>{forecastError}</p>}

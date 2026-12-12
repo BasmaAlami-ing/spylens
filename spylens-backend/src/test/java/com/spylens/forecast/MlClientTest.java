@@ -53,6 +53,26 @@ class MlClientTest {
     }
 
     @Test
+    void drop_probability_reads_snake_case_answer() {
+        server.expect(requestTo("http://localhost:8000/ml/drop-probability"))
+              .andExpect(method(HttpMethod.POST))
+              .andExpect(jsonPath("$.until").value("2026-12-12"))
+              .andRespond(withSuccess("""
+                      {"probability": 0.42, "level": "MOYENNE", "horizon_days": 7, "drop_threshold_pct": 2.0,
+                       "history_days": 30, "reason": null, "model_trained_at": "2026-12-12T21:32:00Z",
+                       "reasons": [{"feature": "dow", "text": "aujourd'hui : jeudi", "effect": "HAUSSE", "contribution": 0.3}]}""",
+                      MediaType.APPLICATION_JSON));
+
+        MlClient.PythonDrop d = client.dropProbability(
+                List.of(new MlClient.HistoryPoint("2026-12-01T08:00:00Z", 50)), "2026-12-12");
+
+        assertThat(d.probability()).isEqualTo(0.42);
+        assertThat(d.horizonDays()).isEqualTo(7);
+        assertThat(d.modelTrainedAt()).isEqualTo("2026-12-12T21:32:00Z");
+        assertThat(d.reasons().get(0).text()).isEqualTo("aujourd'hui : jeudi");
+    }
+
+    @Test
     void python_error_becomes_ml_service_exception() {
         server.expect(requestTo("http://localhost:8000/ml/forecast")).andRespond(withServerError());
 

@@ -10,3 +10,5 @@ pytest-asyncio>=0.23
 numpy>=2.0
 pandas>=2.2
 statsmodels>=0.14
+# US25 : probabilité de baisse (XGBoost)
+xgboost>=2.0

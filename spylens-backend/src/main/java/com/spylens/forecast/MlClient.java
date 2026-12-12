@@ -40,6 +40,21 @@ public class MlClient {
             String reason,
             List<PythonPoint> points) {}
 
+    // US25 — probabilité de baisse
+    public record DropRequest(List<HistoryPoint> history, String until) {}
+
+    public record PythonReason(String feature, String text, String effect, double contribution) {}
+
+    public record PythonDrop(
+            Double probability,
+            String level,
+            @JsonProperty("horizon_days")       int    horizonDays,
+            @JsonProperty("drop_threshold_pct") double dropThresholdPct,
+            @JsonProperty("history_days")       int    historyDays,
+            String reason,
+            @JsonProperty("model_trained_at")   String modelTrainedAt,
+            List<PythonReason> reasons) {}
+
     private final RestClient restClient;
 
     @Autowired
@@ -61,16 +76,28 @@ public class MlClient {
      * @throws MlServiceException si le service Python est injoignable, trop lent ou répond une erreur
      */
     public PythonForecast forecast(List<HistoryPoint> history, int horizon, String until) {
+        return post("/ml/forecast", new ForecastRequest(history, horizon, until), PythonForecast.class);
+    }
+
+    /**
+     * US25 — probabilité d'une baisse d'au moins 2 % dans les 7 prochains jours (XGBoost).
+     * @throws MlServiceException si le service Python est injoignable, trop lent ou répond une erreur
+     */
+    public PythonDrop dropProbability(List<HistoryPoint> history, String until) {
+        return post("/ml/drop-probability", new DropRequest(history, until), PythonDrop.class);
+    }
+
+    private <T> T post(String uri, Object request, Class<T> type) {
         try {
-            PythonForecast body = restClient.post()
-                    .uri("/ml/forecast")
+            T body = restClient.post()
+                    .uri(uri)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(new ForecastRequest(history, horizon, until))
+                    .body(request)
                     .retrieve()
                     .onStatus(s -> s.isError(), (req, resp) -> {
                         throw new MlServiceException("le service Python a répondu " + resp.getStatusCode());
                     })
-                    .body(PythonForecast.class);
+                    .body(type);
             if (body == null) throw new MlServiceException("réponse vide du service Python");
             return body;
         } catch (RestClientException e) {

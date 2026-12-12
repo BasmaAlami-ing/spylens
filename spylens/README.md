@@ -36,6 +36,15 @@ python -m spylens.ml.backtest
 ```
 Méthode et résultats : [`docs/ml/US24-prevision-prix.md`](../docs/ml/US24-prevision-prix.md).
 
+## Probabilité de baisse (US25)
+`POST /ml/drop-probability` renvoie la probabilité d'une baisse d'au moins 2 % dans les 7 prochains jours
+(XGBoost, modèle enregistré dans `models/drop_model.json`) et les 3 raisons principales.
+```bash
+# ré-entraîner et évaluer sur des produits jamais vus (≈ 25 s)
+python -m spylens.ml.drop_model train
+```
+Méthode et résultats : [`docs/ml/US25-probabilite-baisse.md`](../docs/ml/US25-probabilite-baisse.md).
+
 ## Tests
 ```bash
 python -m pytest

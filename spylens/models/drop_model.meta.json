@@ -1,0 +1,64 @@
+{
+  "question": "baisse d'au moins 2 % dans les 7 prochains jours",
+  "features": [
+    "ret_1",
+    "ret_3",
+    "ret_7",
+    "ret_14",
+    "pos_max30",
+    "pos_min30",
+    "pos_med30",
+    "vol_7",
+    "vol_30",
+    "days_since_change",
+    "days_since_drop",
+    "drops_30",
+    "zscore_30",
+    "dow"
+  ],
+  "horizon_days": 7,
+  "drop_threshold": 0.02,
+  "min_history_days": 14,
+  "best_iteration": 316,
+  "trained_at": "2026-12-12T22:32:21Z",
+  "seed": 7,
+  "sizes": {
+    "products": 600,
+    "train_rows": 41580,
+    "val_rows": 8910,
+    "test_rows": 8910,
+    "train_products": 420,
+    "val_products": 90,
+    "test_products": 90
+  },
+  "base_rate": 0.3528619528619529,
+  "test_metrics": {
+    "roc_auc": 0.9566594432229905,
+    "pr_auc": 0.9462981152106196,
+    "brier": 0.07825160927022598,
+    "log_loss": 0.24426305308350332,
+    "accuracy": 0.8854096520763187,
+    "precision": 0.924037812288994,
+    "recall": 0.774695726011888
+  },
+  "baselines": {
+    "constante": {
+      "roc_auc": 0.5,
+      "pr_auc": 0.39652076318742985,
+      "brier": 0.24119813926772402,
+      "log_loss": 0.6756786351044203,
+      "accuracy": 0.6034792368125701,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "regression_logistique": {
+      "roc_auc": 0.8970270529344698,
+      "pr_auc": 0.8321239576995537,
+      "brier": 0.11735984731139838,
+      "log_loss": 0.3959165107944073,
+      "accuracy": 0.8510662177328844,
+      "precision": 0.827688651218063,
+      "recall": 0.7885649589583923
+    }
+  }
+}
