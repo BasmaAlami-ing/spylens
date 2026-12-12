@@ -54,6 +54,7 @@ public class EmailNotifier {
             case OUT_OF_STOCK  -> "⚠️ Rupture de stock : " + title;
             case BACK_IN_STOCK -> "✅ Retour en stock : " + title;
             case NEW_PRODUCT   -> "🆕 Nouveau produit suivi : " + title;
+            case PRICE_ANOMALY -> "⚠️ Prix anormal : " + title;
             default            -> "🔔 Alerte SpyLens : " + title;
         };
     }
@@ -76,6 +77,7 @@ public class EmailNotifier {
             case OUT_OF_STOCK  -> "Ce produit est maintenant en rupture de stock.";
             case BACK_IN_STOCK -> "Ce produit est de nouveau disponible.";
             case NEW_PRODUCT   -> "Ce produit a été ajouté à votre liste de surveillance.";
+            case PRICE_ANOMALY -> anomalyDetail(event);
             default            -> "Un changement a été détecté sur ce produit.";
         };
 
@@ -92,6 +94,19 @@ public class EmailNotifier {
                 --
                 SpyLens · Vous recevez cet email car vous avez configuré une alerte.
                 """.formatted(title, detail, url);
+    }
+
+    /** US23 — old_value = médiane de l'historique, new_value = prix relevé. */
+    private String anomalyDetail(ProductEvent event) {
+        double median = event.getOldValue().doubleValue();
+        double price  = event.getNewValue().doubleValue();
+        long   pct    = Math.round((price - median) * 100 / median);
+        boolean low   = price < median;
+        return String.format(
+                "Le prix relevé (%.2f) est anormalement %s par rapport à l'historique (prix habituel %.2f, écart %+d %%).%n"
+                + "Il peut s'agir d'une %s.",
+                price, low ? "bas" : "haut", median, pct,
+                low ? "erreur de prix ou d'une promotion inhabituelle" : "erreur de prix");
     }
 
     private String threshold(Alert alert) {

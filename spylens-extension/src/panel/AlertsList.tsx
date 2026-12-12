@@ -27,6 +27,7 @@ const TYPE_LABELS: Record<string, string> = {
   OUT_OF_STOCK: "Rupture de stock",
   BACK_IN_STOCK: "Retour en stock",
   NEW_PRODUCT: "Nouveau produit",
+  PRICE_ANOMALY: "Prix anormal",
 };
 
 const CHANNEL_LABELS: Record<string, string> = {

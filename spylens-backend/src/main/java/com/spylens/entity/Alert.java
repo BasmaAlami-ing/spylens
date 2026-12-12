@@ -2,6 +2,8 @@ package com.spylens.entity;
 
 import com.spylens.auth.User;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.Instant;
 
@@ -9,7 +11,7 @@ import java.time.Instant;
 @Table(name = "alerts")
 public class Alert {
 
-    public enum AlertType { PRICE_DROP, PRICE_RISE, OUT_OF_STOCK, BACK_IN_STOCK, NEW_PRODUCT }
+    public enum AlertType { PRICE_DROP, PRICE_RISE, OUT_OF_STOCK, BACK_IN_STOCK, NEW_PRODUCT, PRICE_ANOMALY }
     public enum Channel   { EMAIL, TELEGRAM }
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -24,7 +26,8 @@ public class Alert {
     private Product product;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @JdbcTypeCode(SqlTypes.VARCHAR)   // VARCHAR et pas ENUM MySQL : on peut ajouter des types
+    @Column(nullable = false, length = 30)
     private AlertType type;
 
     /** Seuil en pourcentage ou en valeur absolue selon le type. */
@@ -32,7 +35,8 @@ public class Alert {
     private BigDecimal threshold;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 10)
     private Channel channel;
 
     @Column(nullable = false)

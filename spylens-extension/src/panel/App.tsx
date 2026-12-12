@@ -99,6 +99,7 @@ export default function App() {
   >([]);
   const [productId, setProductId] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>("product");
+  const [anomalyDates, setAnomalyDates] = useState<string[]>([]);
 
   // Charge l'URL de l'onglet actif et le token stocké
   useEffect(() => {
@@ -137,6 +138,7 @@ export default function App() {
     setFollowed(false);
     setProductId(null);      // évite d'afficher l'historique / la comparaison du produit précédent
     setPriceHistory([]);
+    setAnomalyDates([]);
 
     try {
       // Toujours récupérer l'URL courante au moment du clic
@@ -211,6 +213,18 @@ export default function App() {
       if (res.ok) {
         const data = await res.json();
         setPriceHistory(data);
+      }
+    } catch { /* silencieux */ }
+
+    // US23 — relevés anormaux, marqués en rouge sur la courbe
+    if (!token) return;
+    try {
+      const res = await fetch(`${API_BASE}/products/${pid}/anomalies`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const report: { anomalies: { date: string }[] } = await res.json();
+        setAnomalyDates(report.anomalies.map((a) => a.date));
       }
     } catch { /* silencieux */ }
   }
@@ -364,7 +378,7 @@ export default function App() {
                   )}
                   {/* Historique des prix */}
                   {productId && (
-                    <PriceChart points={priceHistory} currency={product.currency} />
+                    <PriceChart points={priceHistory} currency={product.currency} anomalies={anomalyDates} />
                   )}
                 </div>
               </div>

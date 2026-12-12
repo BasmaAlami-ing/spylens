@@ -1,6 +1,8 @@
 package com.spylens.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.Instant;
 
@@ -18,7 +20,8 @@ public class ProductEvent {
         OUT_OF_STOCK,     // rupture de stock
         BACK_IN_STOCK,    // retour en stock
         NEW_PRODUCT,      // nouveau produit détecté
-        PRODUCT_REMOVED   // produit retiré
+        PRODUCT_REMOVED,  // produit retiré
+        PRICE_ANOMALY     // US23 : prix anormal (old_value = médiane, new_value = prix)
     }
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -29,7 +32,8 @@ public class ProductEvent {
     private Product product;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @JdbcTypeCode(SqlTypes.VARCHAR)   // VARCHAR et pas ENUM MySQL : on peut ajouter des types
+    @Column(nullable = false, length = 30)
     private EventType type;
 
     @Column(name = "old_value", precision = 12, scale = 2)

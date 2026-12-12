@@ -2,6 +2,8 @@ package com.spylens.entity;
 
 import com.spylens.auth.User;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 
 /**
@@ -31,6 +33,7 @@ public class ProductMatch {
     private Product productB;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 10)
     private Status status;
 
