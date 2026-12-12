@@ -11,7 +11,7 @@ export const NAV: NavItem[] = [
   { id: "overview", label: "Vue d'ensemble", icon: "▦", us: "US26", ready: true },
   { id: "prices", label: "Courbe de prix", icon: "↗", us: "US27", ready: true },
   { id: "compare", label: "Comparatif", icon: "⇄", us: "US28", ready: true },
-  { id: "alerts", label: "Historique des alertes", icon: "🔔", us: "US29", ready: false },
+  { id: "alerts", label: "Historique des alertes", icon: "🔔", us: "US29", ready: true },
   { id: "export", label: "Export CSV", icon: "⤓", us: "US30", ready: false },
 ];
 

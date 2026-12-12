@@ -209,3 +209,25 @@ button { font: inherit; }
   .compare__tag { display: table; margin: 3px 0 0 auto; }
   .compare__meta { display: none; }
 }
+
+/* ── Historique des alertes (US29) ────────────────────────── */
+.history__pct { display: inline-block; min-width: 58px; margin-left: 8px; font-weight: 700; font-size: 12px; text-align: right; }
+.history__off { margin-left: 6px; }
+.history__more { display: flex; justify-content: center; padding-top: 14px; }
+
+/* Historique sur mobile : une carte par alerte (produit + type / date + prix) */
+@media (max-width: 760px) {
+  .history thead { display: none; }
+  .history, .history tbody { display: block; }
+  .history tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px;
+    grid-template-areas: "product type" "date price";
+    padding: 10px 0; border-bottom: 1px solid #f1f5f9;
+  }
+  .history td { display: block; padding: 0; border: 0; }
+  .history__product { grid-area: product; min-width: 0; }
+  .history__type { grid-area: type; text-align: right; }
+  .history__date { grid-area: date; font-size: 12px; align-self: end; }
+  .history__price { grid-area: price; text-align: right; }
+  .history__pct { min-width: 0; }
+}

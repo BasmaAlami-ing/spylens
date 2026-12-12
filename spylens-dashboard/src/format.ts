@@ -35,6 +35,22 @@ export function formatDateTime(iso: string): string {
     : d.toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
 
+/** « −23,1 % », « +5 % », « 0 % » ; null → « — ». */
+export function formatChange(pct: number | null | undefined): string {
+  if (pct == null) return "—";
+  const rounded = Math.round(pct * 10) / 10;
+  if (rounded === 0) return "0 %";
+  const sign = rounded > 0 ? "+" : "−";
+  return `${sign}${Math.abs(rounded).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
+}
+
+export function formatFullDate(iso: string): string {
+  const d = new Date(iso);
+  return isNaN(d.getTime())
+    ? iso
+    : d.toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
 export function plural(n: number, singular: string, pluralForm = singular + "s"): string {
   return `${n} ${n > 1 ? pluralForm : singular}`;
 }

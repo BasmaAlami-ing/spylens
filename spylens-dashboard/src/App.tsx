@@ -5,6 +5,7 @@ import Login from "./pages/Login";
 import Overview from "./pages/Overview";
 import PriceChartPage from "./pages/PriceChartPage";
 import ComparePage from "./pages/ComparePage";
+import AlertHistoryPage from "./pages/AlertHistoryPage";
 import { navigate, readRoute, Route } from "./route";
 
 /** Page lue dans l'adresse (#prices?product=12) ; une page pas encore prête renvoie à la vue d'ensemble. */
@@ -50,6 +51,9 @@ export default function App() {
         )}
         {route.page === "compare" && (
           <ComparePage token={session.token} params={route.params} onUnauthorized={handleLogout} />
+        )}
+        {route.page === "alerts" && (
+          <AlertHistoryPage token={session.token} params={route.params} onUnauthorized={handleLogout} />
         )}
       </main>
     </div>
