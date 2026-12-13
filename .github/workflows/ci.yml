@@ -173,6 +173,10 @@ jobs:
           curl -fsS -X POST -H 'Content-Type: application/json' -d "$body" http://localhost:8080/auth/register; echo
           curl -fsS -X POST -H 'Content-Type: application/json' -d "$body" http://localhost:8080/auth/login | grep '"token"' > /dev/null
           echo "Connexion OK, token JWT reçu"
+          echo "Connexion depuis l'extension Chrome (en-tête Origin chrome-extension://…) :"
+          curl -fsS -X POST -H 'Origin: chrome-extension://abcdefghijklmnopabcdefghijklmnop' \
+            -H 'Content-Type: application/json' -d "$body" http://localhost:8080/auth/login | grep '"token"' > /dev/null
+          echo "Extension OK"
           echo "Dashboard :"; curl -fsS http://localhost:5173 | grep '<title>SpyLens' > /dev/null
           echo "Dashboard OK"
       - name: Charger la démonstration (deux fois) et la vérifier
