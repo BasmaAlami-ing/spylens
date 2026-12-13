@@ -1,0 +1,82 @@
+# SpyLens — toute la plateforme en une commande (US31)
+#   copy .env.example .env      (puis compléter .env)
+#   docker compose up -d --build
+#
+#   Dashboard  http://localhost:5173
+#   API        http://localhost:8080   (Swagger : /swagger-ui.html)
+#   Moteur     http://localhost:8000   (docs : /docs)
+#   MySQL      localhost:3307          (3307 pour ne pas gêner un MySQL local sur 3306)
+
+name: spylens
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?à définir dans .env}
+      MYSQL_DATABASE: spylens
+      MYSQL_USER: ${MYSQL_USER:-spylens}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?à définir dans .env}
+      TZ: Europe/Paris
+    # Port MySQL non publié : le backend y accède par le réseau interne Docker (« db:3306 »).
+    # Pour s'y connecter depuis la machine, décommenter (3307 est déjà pris par Docker Desktop ici) :
+    # ports:
+    #   - "127.0.0.1:${DB_PORT:-3308}:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  engine:
+    build: ./spylens
+    restart: unless-stopped
+    ports:
+      - "${ENGINE_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  backend:
+    build: ./spylens-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      engine:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://db:3306/spylens?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${MYSQL_USER:-spylens}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?à définir dans .env}
+      PYTHON_SERVICE_URL: http://engine:8000
+      SCHEDULER_INTERVAL_MS: ${SCHEDULER_INTERVAL_MS:-3600000}
+      CORS_ALLOWED_ORIGINS: http://localhost:${DASHBOARD_PORT:-5173}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      TZ: Europe/Paris
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+
+  dashboard:
+    build:
+      context: ./spylens-dashboard
+      args:
+        VITE_API_URL: http://localhost:${BACKEND_PORT:-8080}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${DASHBOARD_PORT:-5173}:80"
+
+volumes:
+  db-data:
