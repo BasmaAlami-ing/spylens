@@ -48,7 +48,7 @@ export default function App() {
       <main className="content">
         {route.page === "overview" && <Overview token={session.token} onUnauthorized={handleLogout} />}
         {route.page === "prices" && (
-          <PriceChartPage token={session.token} params={route.params} onUnauthorized={handleLogout} />
+          <PriceChartPage token={session.token} email={session.email} params={route.params} onUnauthorized={handleLogout} />
         )}
         {route.page === "compare" && (
           <ComparePage token={session.token} params={route.params} onUnauthorized={handleLogout} />

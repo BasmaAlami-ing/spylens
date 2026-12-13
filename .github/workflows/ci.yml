@@ -218,7 +218,10 @@ jobs:
           code=$(curl -s -o mail.json -w '%{http_code}' -X POST -H "Authorization: Bearer $token" http://localhost:8080/alerts/test-email)
           cat mail.json; echo
           test "$code" -eq 503 && grep -q MAIL_PASSWORD mail.json
-          echo "Compte existant, mode démo et email de test OK"
+          # Suivre un produit crée les alertes email par défaut (baisse, retour en stock, prix anormal)
+          pid=$(curl -fsS -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json'             -d '{"url":"https://boutique-ci.example/produit/1","title":"Produit CI"}' http://localhost:8080/watchlist | jq .productId)
+          test "$(curl -fsS -H "Authorization: Bearer $token" http://localhost:8080/alerts | jq "[.[] | select(.productId == $pid)] | length")" -eq 3
+          echo "Compte existant, mode démo, email de test et alertes par défaut OK"
       - name: Journaux des conteneurs en cas d'échec
         if: failure()
         run: docker compose ps -a && docker compose logs --tail=150

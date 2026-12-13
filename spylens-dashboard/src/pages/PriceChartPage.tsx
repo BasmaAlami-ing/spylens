@@ -8,6 +8,7 @@ import { navigate, routeHref } from "../route";
 import ProductSelect, { EmptyFollowed, useFollowedProducts } from "../components/ProductSelect";
 import ExportButton from "../components/ExportButton";
 import DemoPricePanel from "../components/DemoPricePanel";
+import ProductAlertsCard from "../components/ProductAlertsCard";
 
 // ---------------------------------------------------------------------------
 // US27 — Courbe de prix par produit : période 7/30/90 j, baisses marquées
@@ -36,6 +37,7 @@ const PERIODS = [7, 30, 90];
 
 interface Props {
   token: string;
+  email: string;
   params: URLSearchParams;
   onUnauthorized: () => void;
 }
@@ -43,7 +45,7 @@ interface Props {
 const shortDate = (t: number) => new Date(t).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
 const signedPct = (v: number) => `${v > 0 ? "+" : ""}${v.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
 
-export default function PriceChartPage({ token, params, onUnauthorized }: Props) {
+export default function PriceChartPage({ token, email, params, onUnauthorized }: Props) {
   const { products, error: listError } = useFollowedProducts(token, onUnauthorized);
   const [chart, setChart] = useState<PriceChart | null>(null);
   const [loading, setLoading] = useState(false);
@@ -184,6 +186,8 @@ export default function PriceChartPage({ token, params, onUnauthorized }: Props)
               </div>
             )}
           </section>
+
+          <ProductAlertsCard token={token} productId={chart.productId} email={email} onUnauthorized={onUnauthorized} />
 
           <DemoPricePanel token={token} productId={chart.productId} storeDomain={chart.storeDomain}
                           currentPrice={chart.stats?.current ?? null} currency={cur}

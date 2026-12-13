@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { registerError } from "./api";
 import { describeDemoResult, isDemoStore } from "./components/DemoPricePanel";
+import { ALERT_TYPES, alertFor } from "./components/ProductAlertsCard";
 
 describe("inscription : messages d'erreur", () => {
   it("explique une adresse déjà utilisée", () => {
@@ -37,5 +38,21 @@ describe("mode démonstration", () => {
   });
   it("dit quand rien n'a changé", () => {
     expect(describeDemoResult({ ...base, changed: false, events: [], alertsSent: 0 })).toMatch(/aucun changement/);
+  });
+});
+
+describe("alertes email du produit", () => {
+  const alerts = [
+    { id: 1, productId: 7, type: "PRICE_DROP", threshold: null, channel: "EMAIL", active: false },
+    { id: 2, productId: 7, type: "PRICE_DROP", threshold: 5, channel: "EMAIL", active: true },
+    { id: 3, productId: 8, type: "OUT_OF_STOCK", threshold: null, channel: "EMAIL", active: true },
+  ];
+  it("trouve l'alerte du produit pour un type (la plus récente)", () => {
+    expect(alertFor(alerts, 7, "PRICE_DROP")?.id).toBe(2);
+    expect(alertFor(alerts, 7, "OUT_OF_STOCK")).toBeNull();
+    expect(alertFor(alerts, 8, "OUT_OF_STOCK")?.active).toBe(true);
+  });
+  it("propose les cinq types d'alertes du backend", () => {
+    expect(ALERT_TYPES.map((t) => t.type)).toEqual(["PRICE_DROP", "PRICE_RISE", "OUT_OF_STOCK", "BACK_IN_STOCK", "PRICE_ANOMALY"]);
   });
 });

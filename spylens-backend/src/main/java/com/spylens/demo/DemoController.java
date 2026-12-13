@@ -18,15 +18,18 @@ import java.util.Map;
 public class DemoController {
 
     private final DemoService demoService;
+    private final DemoMarket  market;
 
-    public DemoController(DemoService demoService) {
+    public DemoController(DemoService demoService, DemoMarket market) {
         this.demoService = demoService;
+        this.market      = market;
     }
 
     @GetMapping("/status")
-    @Operation(summary = "Le mode démonstration est-il activé ? (SPYLENS_DEMO)")
+    @Operation(summary = "Le mode démonstration est-il activé ? (SPYLENS_DEMO) Et le marché vivant ? (SPYLENS_DEMO_MARKET)")
     public Map<String, Object> status() {
-        return Map.of("enabled", demoService.isEnabled(), "demoDomainSuffix", DemoService.DEMO_DOMAIN_SUFFIX);
+        return Map.of("enabled", demoService.isEnabled(), "demoDomainSuffix", DemoService.DEMO_DOMAIN_SUFFIX,
+                "marketMinutes", market.minutes());
     }
 
     @PostMapping("/products/{productId}/price")

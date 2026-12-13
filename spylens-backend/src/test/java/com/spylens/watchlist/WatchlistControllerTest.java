@@ -221,6 +221,51 @@ class WatchlistControllerTest {
                 .andExpect(jsonPath("$[0].currency").value(org.hamcrest.Matchers.nullValue()));
     }
 
+    // ── Alertes email créées au suivi ──────────────────────────────────────
+    private com.fasterxml.jackson.databind.JsonNode alertsOf(String token, long productId) throws Exception {
+        String body = mockMvc.perform(get("/alerts").header("Authorization", "Bearer " + token))
+                .andReturn().getResponse().getContentAsString();
+        var all = com.fasterxml.jackson.databind.json.JsonMapper.builder().build().readTree(body);
+        var out = com.fasterxml.jackson.databind.json.JsonMapper.builder().build().createArrayNode();
+        all.forEach(a -> { if (a.get("productId").asLong() == productId) out.add(a); });
+        return out;
+    }
+
+    @Test
+    void following_creates_the_default_email_alerts_once() throws Exception {
+        String token = register("watch-alertes-defaut@example.com");
+        String body = "{\"url\":\"https://shop.example/products/alertes\",\"title\":\"Alertes\"}";
+        long id = followAndGetId(token, body);
+
+        var alerts = alertsOf(token, id);
+        org.assertj.core.api.Assertions.assertThat(alerts).hasSize(3);
+        java.util.List<String> types = new java.util.ArrayList<>();
+        alerts.forEach(a -> { types.add(a.get("type").asText());
+            org.assertj.core.api.Assertions.assertThat(a.get("channel").asText()).isEqualTo("EMAIL");
+            org.assertj.core.api.Assertions.assertThat(a.get("active").asBoolean()).isTrue(); });
+        org.assertj.core.api.Assertions.assertThat(types).containsExactlyInAnyOrder("PRICE_DROP", "BACK_IN_STOCK", "PRICE_ANOMALY");
+
+        followAndGetId(token, body);   // déjà suivi : pas de nouvelles alertes
+        org.assertj.core.api.Assertions.assertThat(alertsOf(token, id)).hasSize(3);
+    }
+
+    @Test
+    void chosen_alerts_and_threshold_are_used() throws Exception {
+        String token = register("watch-alertes-choix@example.com");
+        long id = followAndGetId(token, "{\"url\":\"https://shop.example/products/choix\",\"title\":\"Choix\","
+                + "\"alertTypes\":[\"PRICE_DROP\",\"OUT_OF_STOCK\"],\"dropThreshold\":5}");
+        var alerts = alertsOf(token, id);
+        org.assertj.core.api.Assertions.assertThat(alerts).hasSize(2);
+        alerts.forEach(a -> {
+            if (a.get("type").asText().equals("PRICE_DROP"))
+                org.assertj.core.api.Assertions.assertThat(a.get("threshold").asDouble()).isEqualTo(5.0);
+        });
+
+        long none = followAndGetId(token, "{\"url\":\"https://shop.example/products/sans-alerte\",\"title\":\"Sans\","
+                + "\"alertTypes\":[]}");
+        org.assertj.core.api.Assertions.assertThat(alertsOf(token, none)).isEmpty();
+    }
+
     @Test
     void follow_requires_authentication() throws Exception {
         mockMvc.perform(post(WATCH).contentType(MediaType.APPLICATION_JSON)

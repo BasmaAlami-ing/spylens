@@ -57,10 +57,15 @@ export async function apiGet<T>(path: string, token: string): Promise<T> {
 }
 
 export async function apiPost<T>(path: string, token: string, body?: unknown): Promise<T> {
+  return apiSend<T>("POST", path, token, body);
+}
+
+/** POST, PATCH ou DELETE avec le token ; une réponse vide (204) donne un objet vide. */
+export async function apiSend<T>(method: "POST" | "PATCH" | "DELETE", path: string, token: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
-      method: "POST",
+      method,
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });

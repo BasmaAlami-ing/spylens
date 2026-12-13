@@ -3,10 +3,12 @@ package com.spylens.watchlist;
 import com.spylens.auth.User;
 import com.spylens.auth.UserRepository;
 import com.spylens.config.BadRequestException;
+import com.spylens.entity.Alert;
 import com.spylens.entity.PriceSnapshot;
 import com.spylens.entity.Product;
 import com.spylens.entity.Store;
 import com.spylens.entity.Watchlist;
+import com.spylens.repository.AlertRepository;
 import com.spylens.repository.PriceSnapshotRepository;
 import com.spylens.repository.ProductRepository;
 import com.spylens.repository.StoreRepository;
@@ -33,6 +35,7 @@ public class WatchlistService {
     private final PriceSnapshotRepository snapshotRepo;
     private final WatchlistScheduler      scheduler;
     private final ChangeDetector          changeDetector;
+    private final AlertRepository         alertRepo;
 
     public WatchlistService(WatchlistRepository watchlistRepo,
                             ProductRepository productRepo,
@@ -40,7 +43,8 @@ public class WatchlistService {
                             UserRepository userRepo,
                             PriceSnapshotRepository snapshotRepo,
                             WatchlistScheduler scheduler,
-                            ChangeDetector changeDetector) {
+                            ChangeDetector changeDetector,
+                            AlertRepository alertRepo) {
         this.watchlistRepo  = watchlistRepo;
         this.productRepo    = productRepo;
         this.storeRepo      = storeRepo;
@@ -48,6 +52,7 @@ public class WatchlistService {
         this.snapshotRepo   = snapshotRepo;
         this.scheduler      = scheduler;
         this.changeDetector = changeDetector;
+        this.alertRepo      = alertRepo;
     }
 
     // ── Suivre un produit par URL ─────────────────────────────────────────
@@ -91,7 +96,23 @@ public class WatchlistService {
         }
 
         watchlistRepo.save(new Watchlist(user, product));
+        createAlerts(user, product, req);
         return new WatchlistResponse(product.getId(), product.getTitle(), false, "Produit ajouté à la surveillance");
+    }
+
+    /**
+     * Alertes email du produit nouvellement suivi : celles demandées, sinon les alertes par défaut
+     * (baisse de prix, retour en stock, prix anormal). Ainsi, les emails partent sans rien configurer.
+     * Une alerte du même type déjà présente n'est pas recréée.
+     */
+    private void createAlerts(User user, Product product, FollowProductRequest req) {
+        List<Alert.AlertType> types = req.alertTypes() != null ? req.alertTypes() : FollowProductRequest.DEFAULT_ALERTS;
+        for (Alert.AlertType type : types.stream().distinct().toList()) {
+            if (type == null || alertRepo.existsByUserIdAndProductIdAndType(user.getId(), product.getId(), type)) continue;
+            var threshold = type == Alert.AlertType.PRICE_DROP && req.dropThreshold() != null
+                    && req.dropThreshold().signum() > 0 ? req.dropThreshold() : null;
+            alertRepo.save(new Alert(user, product, type, threshold, Alert.Channel.EMAIL));
+        }
     }
 
     /**

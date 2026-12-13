@@ -64,6 +64,8 @@ services:
       DASHBOARD_URL: http://localhost:${DASHBOARD_PORT:-5173}
       # Mode démonstration : simuler un changement de prix chez les boutiques fictives (false pour le couper)
       SPYLENS_DEMO: ${SPYLENS_DEMO:-true}
+      # Marché vivant : un changement de prix toutes les N minutes chez les boutiques fictives (0 = désactivé)
+      SPYLENS_DEMO_MARKET: ${SPYLENS_DEMO_MARKET:-0}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}

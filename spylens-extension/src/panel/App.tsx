@@ -5,6 +5,7 @@ import DropProbability, { DropProbabilityData } from "./DropProbability";
 import AlertsList from "./AlertsList";
 import StoresPanel from "./StoresPanel";
 import PriceComparison from "./PriceComparison";
+import ProductAlerts from "./ProductAlerts";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -459,6 +460,11 @@ export default function App() {
             </div>
 
             {followError && <div className="error-box" style={{ marginTop: 10 }}>⚠️ {followError}</div>}
+
+            {/* Alertes email du produit suivi (créées par défaut au clic sur « Suivre ») */}
+            {followed && token && productId && (
+              <ProductAlerts apiBase={API_BASE} token={token} productId={productId} onUnauthorized={handleLogout} />
+            )}
 
             {!token && (
               <p style={{ marginTop: 10, fontSize: 12, color: "#94a3b8", textAlign: "center", cursor: "pointer" }}

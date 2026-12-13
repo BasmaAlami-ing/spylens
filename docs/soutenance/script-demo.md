@@ -32,9 +32,12 @@ montrer GitHub Actions (étape 7).
    (mot de passe d'application Gmail), puis `docker compose up -d`.
 6. Installer l'extension Chrome (« Charger l'extension non empaquetée » sur `spylens-extension/dist`)
    et s'y connecter avec le même compte.
-7. Faire une répétition complète, chronomètre en main. **Recharger ensuite la démonstration** (étape 4) :
+7. Facultatif, pour voir arriver des emails tout seuls : activer le **marché vivant**
+   (`SPYLENS_DEMO_MARKET=10` dans `.env`, puis `docker compose up -d`). **Le couper avant la soutenance**
+   (`SPYLENS_DEMO_MARKET=0`, puis `docker compose up -d`) : il change les prix toutes les 10 minutes.
+8. Faire une répétition complète, chronomètre en main. **Recharger ensuite la démonstration** (étape 4) :
    les changements de prix simulés pendant la répétition sont effacés.
-8. Prendre une capture de la page GitHub Actions (5 jobs verts) au cas où internet manquerait.
+9. Prendre une capture de la page GitHub Actions (5 jobs verts) au cas où internet manquerait.
 
 ### 30 minutes avant
 
@@ -104,8 +107,9 @@ Onglet 3, page **Vue d'ensemble**, période **7 j**.
 
 ### 5. En direct : le concurrent baisse son prix (2:50 → 3:30)
 
-Revenir sur **Courbe de prix**, casque Sony · techmarket.example, descendre jusqu'au panneau
-**Mode démonstration**.
+Revenir sur **Courbe de prix**, casque Sony · techmarket.example. Montrer la carte **Alertes email** :
+l'alerte « Baisse de prix ≥ 5 % » est active (créée automatiquement quand on suit un produit). Descendre
+jusqu'au panneau **Mode démonstration**.
 
 1. Saisir **279,99** et cliquer sur **Appliquer le changement**.
    > « Je joue le concurrent : TechMarket baisse son casque de 12,5 %. »
@@ -127,7 +131,7 @@ Revenir sur **Courbe de prix**, casque Sony · techmarket.example, descendre jus
 
 Onglet 4, GitHub Actions (ou la capture de la veille).
 
-> « 294 tests automatiques : 192 pour l'API, 79 pour le moteur Python, 23 pour le tableau de bord.
+> « 301 tests automatiques : 197 pour l'API, 79 pour le moteur Python, 25 pour le tableau de bord.
 > 91 % des lignes de l'API sont couvertes. À chaque push, 5 jobs vérifient tout le projet, jusqu'au
 > démarrage complet de la plateforme Docker et au chargement de la démonstration. »
 
@@ -146,6 +150,7 @@ Rappeler que toute la plateforme démarre avec une seule commande, `docker compo
 
 | Problème | Solution |
 |---|---|
+| Les prix ont changé tout seuls | Le marché vivant est resté activé : `SPYLENS_DEMO_MARKET=0` dans `.env`, `docker compose up -d`, puis recharger la démonstration. |
 | L'email n'arrive pas | Regarder dans les spams. Sinon, montrer l'alerte dans l'**Historique des alertes** : elle est enregistrée même sans email. Tester avec « ✉ Envoyer un email de test », qui affiche la cause de l'échec. |
 | Pas d'internet | Tout fonctionne en local, sauf l'email et GitHub Actions : montrer l'historique des alertes et la capture de la veille. |
 | Le tableau de bord affiche « Impossible de joindre l'API » | L'API démarre environ 30 s après la base : attendre, puis vérifier `docker compose ps` (le service `backend` doit être « Up »). |

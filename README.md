@@ -27,7 +27,7 @@ Dashboard web ────┘        │
 | Comptes utilisateurs (inscription depuis le tableau de bord ou l'extension), connexion par jeton JWT, API documentée (Swagger) | US05 à US08 |
 | Extension Chrome : analyser une page, suivre un produit, voir son historique | US09 à US13 |
 | Relecture automatique des produits suivis, détection des baisses, hausses et ruptures | US14, US15 |
-| Alertes par email (mises en page, avec email de test), activables et désactivables | US16, US17, US19 |
+| Alertes par email (mises en page, avec email de test) : créées automatiquement au suivi d'un produit, réglables dans l'extension et le tableau de bord, activables et désactivables | US16, US17, US19 |
 | Boutiques concurrentes suivies, comparaison des prix entre boutiques, rapprochement des produits | US20 à US22 |
 | Prix anormaux, prévision du prix (ARIMA), probabilité de baisse (XGBoost) | US23 à US25 |
 | Tableau de bord : vue d'ensemble, courbe de prix, comparatif, historique des alertes | US26 à US29 |
@@ -132,6 +132,22 @@ Sous Linux ou macOS : `sh demo/charger-demo.sh` ou `sh demo/charger-demo.sh votr
   Ce mode ne concerne jamais les vraies boutiques ; `SPYLENS_DEMO=false` dans `.env` le coupe.
 - **Vérifier l'envoi des emails** : page **Historique des alertes**, bouton « ✉ Envoyer un email de
   test ». Il faut `MAIL_PASSWORD` dans `.env` (mot de passe d'application Gmail).
+- **Marché vivant** (désactivé par défaut) : les boutiques fictives changent un prix d'elles-mêmes, comme
+  de vrais concurrents, et les emails d'alerte arrivent sans rien faire. Pour l'activer, ajouter
+  `SPYLENS_DEMO_MARKET=10` dans `.env` (un changement toutes les 10 minutes) puis `docker compose up -d` ;
+  pour le couper, remettre `0`. À couper pendant la soutenance : les chiffres changeraient en direct.
+
+### Alertes email automatiques
+
+Un email part **automatiquement**, sans aucun clic, quand SpyLens détecte un changement sur un produit
+qui a une alerte active : relecture des vrais sites toutes les heures (`SCHEDULER_INTERVAL_MS`), mode
+démonstration ou marché vivant.
+
+- **Suivre** un produit crée trois alertes par défaut : baisse de prix, retour en stock, prix anormal.
+- Elles se règlent dans l'extension (section « M'alerter par email » sous le produit suivi) et dans le
+  tableau de bord (carte « Alertes email » de la page **Courbe de prix**) : hausse de prix, rupture de
+  stock, seuil de baisse (toute baisse, 5, 10 ou 20 %).
+- Sur un vrai site, l'email n'arrive que quand le prix change vraiment, ce qui peut prendre des jours.
 
 Les données sont générées par [`demo/generer_demo.py`](demo/generer_demo.py) (pages :
 [`demo/vitrine.py`](demo/vitrine.py)). Le déroulé minute par minute de la soutenance est dans
@@ -149,6 +165,7 @@ Les données sont générées par [`demo/generer_demo.py`](demo/generer_demo.py)
 | `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | compte Gmail qui envoie les alertes (vide = pas d'envoi) |
 | `SCHEDULER_INTERVAL_MS` | fréquence de relecture des produits suivis (3600000 = 1 h) |
 | `SPYLENS_DEMO` | mode démonstration : simuler un changement de prix chez les boutiques fictives (`true` par défaut avec Docker) |
+| `SPYLENS_DEMO_MARKET` | marché vivant : un changement de prix toutes les N minutes chez les boutiques fictives (`0` = désactivé) |
 | `ENGINE_PORT`, `BACKEND_PORT`, `DASHBOARD_PORT` | ports sur la machine (facultatif) |
 
 Le modèle commenté est dans [`.env.example`](.env.example).
@@ -175,9 +192,9 @@ tables), puis depuis la racine du projet :
 
 | Composant | Commande | Tests |
 |---|---|---|
-| API (JUnit, base H2 en mémoire) | `cd spylens-backend` · `mvn test` | 192 |
+| API (JUnit, base H2 en mémoire) | `cd spylens-backend` · `mvn test` | 197 |
 | Moteur Python (pytest) | `cd spylens` · `python -m pytest` | 79 |
-| Dashboard (Vitest) | `cd spylens-dashboard` · `npm test` | 23 |
+| Dashboard (Vitest) | `cd spylens-dashboard` · `npm test` | 25 |
 | Extension Chrome (vérification TypeScript) | `cd spylens-extension` · `npx tsc --noEmit -p .` | — |
 
 `mvn test` produit aussi le rapport de couverture JaCoCo : `spylens-backend/target/site/jacoco/index.html`.
