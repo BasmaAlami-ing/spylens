@@ -1,5 +1,7 @@
 # SpyLens : veille concurrentielle e-commerce
 
+[![CI](https://github.com/BasmaAlami-ing/spylens/actions/workflows/ci.yml/badge.svg)](https://github.com/BasmaAlami-ing/spylens/actions/workflows/ci.yml)
+
 SpyLens surveille les prix et les stocks des boutiques concurrentes, détecte les changements,
 envoie des alertes et aide à décider du bon moment pour agir (prévision et probabilité de baisse).
 
@@ -95,13 +97,41 @@ Le modèle commenté est dans [`.env.example`](.env.example).
 L'API lancée hors Docker lit aussi le fichier `.env` de la racine (`MAIL_PASSWORD`, `JWT_SECRET`…).
 Sans variable `DB_URL`, elle utilise le MySQL local (`localhost:3306`, base `spylens`).
 
-## Tests
+## Tests et intégration continue
+
+### Lancer les tests en local
 
 | Composant | Commande |
 |---|---|
 | API (JUnit, base H2 en mémoire) | `cd spylens-backend` · `mvn test` |
 | Moteur Python (pytest) | `cd spylens` · `python -m pytest` |
 | Dashboard (Vitest) | `cd spylens-dashboard` · `npm test` |
+| Extension Chrome (vérification TypeScript) | `cd spylens-extension` · `npx tsc --noEmit -p .` |
+
+`mvn test` produit aussi le rapport de couverture JaCoCo : `spylens-backend/target/site/jacoco/index.html`.
+
+### Intégration continue (GitHub Actions)
+
+Le workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) s'exécute à chaque push, sur
+toutes les branches, et à chaque pull request vers `main`. Ses 5 jobs tournent en parallèle :
+
+| Job | Ce qu'il vérifie |
+|---|---|
+| Moteur Python (pytest) | Tests de l'extraction et du Machine Learning, sous Python 3.12 |
+| API Spring Boot (JUnit + JaCoCo) | Tests JUnit sur H2 ; nombre de tests et couverture affichés dans le résumé |
+| Dashboard (Vitest + build) | Tests Vitest, vérification TypeScript et build de production |
+| Extension Chrome (tsc + build) | Vérification TypeScript et build de l'extension |
+| Plateforme Docker (build + démarrage) | Build des 4 images, démarrage complet, puis test de fumée : santé du moteur, Swagger, inscription et connexion (MySQL), page du dashboard |
+
+Si un seul job échoue, le commit apparaît en rouge (❌) sur GitHub et le badge en haut de cette page
+passe à « failing ». Le détail se lit dans l'onglet **Actions** du dépôt : job en échec, puis étape
+en échec.
+
+Chaque exécution publie des fichiers à télécharger en bas de sa page (conservés 14 jours) :
+
+- `couverture-jacoco` : rapport HTML de couverture de l'API ;
+- `extension-chrome` : extension prête à charger dans Chrome (« Charger l'extension non empaquetée ») ;
+- `rapports-surefire` : rapports détaillés des tests Java, seulement en cas d'échec.
 
 ## Problèmes fréquents
 

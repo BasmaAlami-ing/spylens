@@ -5,7 +5,7 @@
 #   Dashboard  http://localhost:5173
 #   API        http://localhost:8080   (Swagger : /swagger-ui.html)
 #   Moteur     http://localhost:8000   (docs : /docs)
-#   MySQL      localhost:3307          (3307 pour ne pas gêner un MySQL local sur 3306)
+#   MySQL      non publié : accessible seulement par le réseau interne Docker (voir le service db)
 
 name: spylens
 
