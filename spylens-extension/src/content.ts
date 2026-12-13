@@ -17,6 +17,26 @@ interface ExtractedProduct {
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
+/**
+ * Lien de l'image d'un produit JSON-LD. Selon les sites, « image » est un lien,
+ * une liste de liens ou d'objets, ou un objet ImageObject {"url": …} : on renvoie toujours un lien.
+ */
+function imageUrl(value: unknown): string | null {
+  if (typeof value === "string") return value.trim() || null;
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const url = imageUrl(item);
+      if (url) return url;
+    }
+    return null;
+  }
+  if (value && typeof value === "object") {
+    const obj = value as { url?: unknown; contentUrl?: unknown };
+    return imageUrl(obj.url) ?? imageUrl(obj.contentUrl);
+  }
+  return null;
+}
+
 function getMeta(property: string): string | null {
   const el =
     document.querySelector(`meta[property="${property}"]`) ||
@@ -68,7 +88,7 @@ function extractFromJsonLd(): ExtractedProduct | null {
         const { price, currency } = parsePrice(String(offer?.price ?? offer?.lowPrice ?? ""));
         const avail = offer?.availability || "";
         const in_stock = avail.includes("InStock") ? true : avail.includes("OutOfStock") ? false : null;
-        const image = Array.isArray(node.image) ? node.image[0] : typeof node.image === "string" ? node.image : node.image?.url || null;
+        const image = imageUrl(node.image) ?? getMeta("og:image");
         const variants = (node.hasVariant || []).map((v: { name?: string; offers?: { price?: string | number } }) => ({
           title: v.name || "",
           price: parsePrice(String(v.offers?.price ?? "")).price,

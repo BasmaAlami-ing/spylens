@@ -88,6 +88,51 @@ class WatchlistControllerTest {
                 .andExpect(jsonPath("$").isEmpty());
     }
 
+    // ── Pages aux données démesurées (avant : erreur 500 « Data too long for column ») ──
+    @Test
+    void very_long_title_is_shortened_instead_of_failing() throws Exception {
+        String token = register("watch-long-title@example.com");
+        String longTitle = "Cafetière ".repeat(40);   // 400 caractères
+        mockMvc.perform(post(WATCH).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\":\"https://shop.com/products/long\",\"title\":\"" + longTitle + "\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get(WATCH).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$[0].title").value(org.hamcrest.Matchers.hasLength(255)))
+                .andExpect(jsonPath("$[0].title").value(org.hamcrest.Matchers.endsWith("…")));
+    }
+
+    @Test
+    void missing_title_and_long_url_still_works() throws Exception {
+        String token = register("watch-long-url@example.com");
+        String url = "https://shop.com/products/" + "a".repeat(400);
+        mockMvc.perform(post(WATCH).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\":\"" + url + "\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get(WATCH).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$[0].url").value(url))
+                .andExpect(jsonPath("$[0].title").value(org.hamcrest.Matchers.hasLength(255)));
+    }
+
+    @Test
+    void oversized_image_is_ignored_and_oversized_url_is_refused() throws Exception {
+        String token = register("watch-long-image@example.com");
+        String image = "https://cdn.shop.com/" + "i".repeat(3000) + ".jpg";
+        mockMvc.perform(post(WATCH).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\":\"https://shop.com/products/img\",\"title\":\"Img\",\"image\":\"" + image + "\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get(WATCH).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$[0].image").value(org.hamcrest.Matchers.nullValue()));
+
+        mockMvc.perform(post(WATCH).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\":\"https://shop.com/" + "u".repeat(2100) + "\",\"title\":\"Trop long\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("trop longue")));
+    }
+
     @Test
     void follow_requires_authentication() throws Exception {
         mockMvc.perform(post(WATCH).contentType(MediaType.APPLICATION_JSON)

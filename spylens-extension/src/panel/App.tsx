@@ -92,6 +92,7 @@ export default function App() {
   const [product, setProduct] = useState<ProductData | null>(null);
   const [error, setError] = useState<string>("");
   const [followed, setFollowed] = useState(false);
+  const [followError, setFollowError] = useState("");
   const [token, setToken] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [showLogin, setShowLogin] = useState(false);
@@ -141,6 +142,7 @@ export default function App() {
     setError("");
     setProduct(null);
     setFollowed(false);
+    setFollowError("");
     setProductId(null);      // évite d'afficher l'historique / la comparaison du produit précédent
     setPriceHistory([]);
     setAnomalyDates([]);
@@ -189,6 +191,7 @@ export default function App() {
   // ── Suivre ───────────────────────────────────────────────
   async function handleFollow() {
     if (!product || !token) return;
+    setFollowError("");
     try {
       const res = await fetch(`${API_BASE}/watchlist`, {
         method: "POST",
@@ -210,9 +213,16 @@ export default function App() {
           setProductId(data.productId);
           fetchHistory(data.productId);
         }
+      } else if (res.status === 401) {
+        // Session expirée : reconnexion nécessaire
+        handleLogout();
+        setShowLogin(true);
+      } else {
+        const body = await res.json().catch(() => ({}));
+        setFollowError(body?.message ?? `Le suivi a échoué (erreur ${res.status}).`);
       }
     } catch {
-      /* silencieux */
+      setFollowError(`Impossible de joindre l'API (${API_BASE}). Vérifiez que SpyLens est démarré.`);
     }
   }
 
@@ -444,6 +454,8 @@ export default function App() {
                 {followed ? "✓ Suivi" : "Suivre"}
               </button>
             </div>
+
+            {followError && <div className="error-box" style={{ marginTop: 10 }}>⚠️ {followError}</div>}
 
             {!token && (
               <p style={{ marginTop: 10, fontSize: 12, color: "#94a3b8", textAlign: "center", cursor: "pointer" }}

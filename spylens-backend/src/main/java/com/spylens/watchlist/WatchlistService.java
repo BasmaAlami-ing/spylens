@@ -2,6 +2,7 @@ package com.spylens.watchlist;
 
 import com.spylens.auth.User;
 import com.spylens.auth.UserRepository;
+import com.spylens.config.BadRequestException;
 import com.spylens.entity.Product;
 import com.spylens.entity.Store;
 import com.spylens.entity.Watchlist;
@@ -36,6 +37,9 @@ public class WatchlistService {
     public WatchlistResponse followProduct(String email, FollowProductRequest req) {
         User user = userRepo.findByEmail(email)
                 .orElseThrow(() -> new IllegalStateException("Utilisateur introuvable"));
+        if (req.url().length() > URL_MAX) {
+            throw new BadRequestException("Adresse de la page trop longue (" + URL_MAX + " caractères maximum).");
+        }
 
         // Trouver ou créer le produit
         Product product = productRepo.findByUrl(req.url()).orElseGet(() -> {
@@ -45,8 +49,9 @@ public class WatchlistService {
                 Store s = new Store(domain, Store.Platform.GENERIC);
                 return storeRepo.save(s);
             });
-            Product p = new Product(store, req.title() != null ? req.title() : req.url(), req.url());
-            p.setImage(req.image());
+            Product p = new Product(store, productTitle(req), req.url());
+            // Une image au lien démesuré n'empêche pas de suivre le produit
+            p.setImage(req.image() != null && req.image().length() <= URL_MAX ? req.image() : null);
             return productRepo.save(p);
         });
 
@@ -96,6 +101,17 @@ public class WatchlistService {
     }
 
     // ── Helper ────────────────────────────────────────────────────────────
+
+    /** Colonnes products.title (255) et products.url / image (2048). */
+    static final int TITLE_MAX = 255;
+    static final int URL_MAX   = 2048;
+
+    /** Titre lu sur la page (ou l'adresse à défaut), raccourci pour tenir dans la colonne. */
+    static String productTitle(FollowProductRequest req) {
+        String title = req.title() != null && !req.title().isBlank() ? req.title().strip() : req.url();
+        return title.length() <= TITLE_MAX ? title : title.substring(0, TITLE_MAX - 1).stripTrailing() + "…";
+    }
+
     private String extractDomain(String url) {
         try {
             String host = new java.net.URI(url).getHost();
