@@ -40,6 +40,12 @@ jobs:
         run: pip install -r requirements.txt
       - name: Lancer les tests
         run: python -m pytest -q
+      - name: Vérifier que le jeu de démonstration est à jour
+        working-directory: .
+        run: |
+          python demo/generer_demo.py
+          git diff --exit-code -- demo spylens-dashboard/public/demo \
+            || { echo "Relancer « python demo/generer_demo.py » et committer le résultat."; exit 1; }
 
   # ── API Spring Boot : tests JUnit sur H2 + couverture JaCoCo ─────────────
   api-spring:
@@ -169,6 +175,23 @@ jobs:
           echo "Connexion OK, token JWT reçu"
           echo "Dashboard :"; curl -fsS http://localhost:5173 | grep '<title>SpyLens' > /dev/null
           echo "Dashboard OK"
+      - name: Charger la démonstration (deux fois) et la vérifier
+        run: |
+          # Deux chargements : le second doit remplacer le premier, sans doublon
+          sh demo/charger-demo.sh
+          sh demo/charger-demo.sh
+          token=$(curl -fsS -X POST -H 'Content-Type: application/json' \
+            -d '{"email":"demo@spylens.test","password":"spylens-demo"}' \
+            http://localhost:8080/auth/login | jq -r .token)
+          summary=$(curl -fsS -H "Authorization: Bearer $token" "http://localhost:8080/dashboard/summary?days=7")
+          echo "$summary" | jq '{followedProducts, changes, activeAlerts, stores}'
+          test "$(echo "$summary" | jq .followedProducts)" -eq 15
+          test "$(echo "$summary" | jq .stores)" -eq 3
+          history=$(curl -fsS -H "Authorization: Bearer $token" "http://localhost:8080/alerts/history?days=90")
+          test "$(echo "$history" | jq .total)" -eq 13
+          echo "Page produit pour l'extension :"
+          curl -fsS http://localhost:5173/demo/techmarket/casque-sony-wh-1000xm5.html | grep 'application/ld+json' > /dev/null
+          echo "Démonstration OK"
       - name: Journaux des conteneurs en cas d'échec
         if: failure()
         run: docker compose ps -a && docker compose logs --tail=150

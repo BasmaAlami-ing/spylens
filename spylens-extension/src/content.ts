@@ -73,7 +73,9 @@ function extractFromJsonLd(): ExtractedProduct | null {
           title: v.name || "",
           price: parsePrice(String(v.offers?.price ?? "")).price,
         }));
-        return { url: window.location.href, title, price, currency, in_stock, image, vendor: node.brand?.name || null, source: "jsonld", variants };
+        // Devise : celle du texte du prix, sinon le champ standard priceCurrency (« EUR »)
+        const code = currency ?? (typeof offer?.priceCurrency === "string" ? offer.priceCurrency.toUpperCase() : null);
+        return { url: window.location.href, title, price, currency: code, in_stock, image, vendor: node.brand?.name || null, source: "jsonld", variants };
       }
     } catch { /* JSON invalide */ }
   }

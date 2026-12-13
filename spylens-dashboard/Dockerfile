@@ -1,7 +1,7 @@
 # SpyLens — dashboard web (US26-US30) (US31)
 # 1) build Vite avec Node   2) fichiers statiques servis par nginx
 
-FROM node:20-slim AS build
+FROM node:24-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund

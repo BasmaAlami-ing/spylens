@@ -19,6 +19,24 @@ Dashboard web ────┘        │
                            └──▶ Moteur Python (extraction, ARIMA, XGBoost)
 ```
 
+## Fonctionnalités
+
+| Fonctionnalité | User stories |
+|---|---|
+| Extraction du titre, du prix, du stock et des variantes d'une page produit (Shopify et sites génériques) | US01 à US04 |
+| Comptes utilisateurs, connexion par jeton JWT, API documentée (Swagger) | US05 à US08 |
+| Extension Chrome : analyser une page, suivre un produit, voir son historique | US09 à US13 |
+| Relecture automatique des produits suivis, détection des baisses, hausses et ruptures | US14, US15 |
+| Alertes par email, activables et désactivables | US16, US17, US19 |
+| Boutiques concurrentes suivies, comparaison des prix entre boutiques, rapprochement des produits | US20 à US22 |
+| Prix anormaux, prévision du prix (ARIMA), probabilité de baisse (XGBoost) | US23 à US25 |
+| Tableau de bord : vue d'ensemble, courbe de prix, comparatif, historique des alertes | US26 à US29 |
+| Export CSV pour Excel | US30 |
+| Plateforme complète avec Docker, tests et intégration continue, démonstration | US31 à US33 |
+
+Les alertes Telegram (US18) ne sont pas réalisées : le canal existe dans le modèle de données, mais
+seules les alertes par email sont envoyées.
+
 ## Démarrage rapide avec Docker (recommandé)
 
 Prérequis : [Docker Desktop](https://www.docker.com/products/docker-desktop/) démarré.
@@ -73,6 +91,34 @@ Puis dans Chrome : `chrome://extensions` → activer le **Mode développeur** �
 empaquetée** → choisir le dossier `spylens-extension/dist`. L'extension appelle l'API sur
 `http://localhost:8080`.
 
+## Démonstration
+
+Un jeu de données prêt à présenter se charge en une commande, la plateforme Docker étant démarrée :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File demo\charger-demo.ps1
+```
+
+Sous Linux ou macOS : `sh demo/charger-demo.sh`.
+
+- **Compte** : `demo@spylens.test` / `spylens-demo`
+- **Contenu** : 3 boutiques concurrentes fictives (TechMarket, ElectroPlus, Numériko) et 15 produits
+  high-tech avec 90 jours d'historique. Les données couvrent baisses et hausses de prix, une rupture
+  de stock, une promotion inhabituelle, une erreur de prix (Dyson à 64,90 € au lieu de 649 €), des
+  produits vendus dans plusieurs boutiques et 13 alertes déjà envoyées.
+- **Pages des boutiques fictives** : <http://localhost:5173/demo/index.html>. Ouvrir l'extension
+  sur l'une d'elles montre l'historique, la prévision et la comparaison sans connexion internet.
+
+La commande peut être relancée à tout moment. Elle remplace la démonstration précédente sans toucher
+aux autres données, et recalcule les dates pour que l'historique se termine le jour même. Les
+données sont générées par [`demo/generer_demo.py`](demo/generer_demo.py).
+
+Le déroulé minute par minute de la soutenance est dans
+[`docs/soutenance/script-demo.md`](docs/soutenance/script-demo.md).
+
+> Les pages de démonstration sont à l'adresse `http://localhost:5173`. Si `DASHBOARD_PORT` est
+> modifié dans `.env`, l'extension ne les reconnaîtra plus ; le dashboard fonctionne normalement.
+
 ## Configuration (`.env`)
 
 | Variable | Rôle |
@@ -81,7 +127,7 @@ empaquetée** → choisir le dossier `spylens-extension/dist`. L'extension appel
 | `JWT_SECRET` | clé de signature des tokens de connexion (32 caractères minimum) |
 | `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | compte Gmail qui envoie les alertes (vide = pas d'envoi) |
 | `SCHEDULER_INTERVAL_MS` | fréquence de relecture des produits suivis (3600000 = 1 h) |
-| `DB_PORT`, `ENGINE_PORT`, `BACKEND_PORT`, `DASHBOARD_PORT` | ports sur la machine (facultatif) |
+| `ENGINE_PORT`, `BACKEND_PORT`, `DASHBOARD_PORT` | ports sur la machine (facultatif) |
 
 Le modèle commenté est dans [`.env.example`](.env.example).
 
@@ -97,16 +143,20 @@ Le modèle commenté est dans [`.env.example`](.env.example).
 L'API lancée hors Docker lit aussi le fichier `.env` de la racine (`MAIL_PASSWORD`, `JWT_SECRET`…).
 Sans variable `DB_URL`, elle utilise le MySQL local (`localhost:3306`, base `spylens`).
 
+Pour charger la démonstration dans ce MySQL local, lancer d'abord l'API une fois (elle crée les
+tables), puis depuis la racine du projet :
+`mysql -u root -p --default-character-set=utf8mb4 spylens -e "source demo/donnees-demo.sql"`.
+
 ## Tests et intégration continue
 
 ### Lancer les tests en local
 
-| Composant | Commande |
-|---|---|
-| API (JUnit, base H2 en mémoire) | `cd spylens-backend` · `mvn test` |
-| Moteur Python (pytest) | `cd spylens` · `python -m pytest` |
-| Dashboard (Vitest) | `cd spylens-dashboard` · `npm test` |
-| Extension Chrome (vérification TypeScript) | `cd spylens-extension` · `npx tsc --noEmit -p .` |
+| Composant | Commande | Tests |
+|---|---|---|
+| API (JUnit, base H2 en mémoire) | `cd spylens-backend` · `mvn test` | 164 |
+| Moteur Python (pytest) | `cd spylens` · `python -m pytest` | 79 |
+| Dashboard (Vitest) | `cd spylens-dashboard` · `npm test` | 15 |
+| Extension Chrome (vérification TypeScript) | `cd spylens-extension` · `npx tsc --noEmit -p .` | — |
 
 `mvn test` produit aussi le rapport de couverture JaCoCo : `spylens-backend/target/site/jacoco/index.html`.
 
@@ -117,11 +167,11 @@ toutes les branches, et à chaque pull request vers `main`. Ses 5 jobs tournent 
 
 | Job | Ce qu'il vérifie |
 |---|---|
-| Moteur Python (pytest) | Tests de l'extraction et du Machine Learning, sous Python 3.12 |
+| Moteur Python (pytest) | Tests de l'extraction et du Machine Learning, sous Python 3.12 ; jeu de démonstration à jour avec son générateur |
 | API Spring Boot (JUnit + JaCoCo) | Tests JUnit sur H2 ; nombre de tests et couverture affichés dans le résumé |
 | Dashboard (Vitest + build) | Tests Vitest, vérification TypeScript et build de production |
 | Extension Chrome (tsc + build) | Vérification TypeScript et build de l'extension |
-| Plateforme Docker (build + démarrage) | Build des 4 images, démarrage complet, puis test de fumée : santé du moteur, Swagger, inscription et connexion (MySQL), page du dashboard |
+| Plateforme Docker (build + démarrage) | Build des 4 images, démarrage complet, puis test de fumée : santé du moteur, Swagger, inscription et connexion (MySQL), page du dashboard ; chargement de la démonstration (deux fois, sans doublon) et vérification de son contenu |
 
 Si un seul job échoue, le commit apparaît en rouge (❌) sur GitHub et le badge en haut de cette page
 passe à « failing ». Le détail se lit dans l'onglet **Actions** du dépôt : job en échec, puis étape
@@ -145,6 +195,7 @@ Chaque exécution publie des fichiers à télécharger en bas de sa page (conser
 
 ## Documentation
 
+- Script de démonstration (soutenance) : [`docs/soutenance/script-demo.md`](docs/soutenance/script-demo.md)
 - Détection des prix anormaux : [`docs/ml/US23-detection-anomalies.md`](docs/ml/US23-detection-anomalies.md)
 - Prévision du prix (ARIMA) : [`docs/ml/US24-prevision-prix.md`](docs/ml/US24-prevision-prix.md)
 - Probabilité de baisse (XGBoost) : [`docs/ml/US25-probabilite-baisse.md`](docs/ml/US25-probabilite-baisse.md)

@@ -1,0 +1,4 @@
+# Scripts shell : toujours LF (sinon « bad interpreter » sous Linux, dans Docker ou la CI)
+*.sh   text eol=lf
+# Scripts PowerShell : CRLF, format natif de Windows
+*.ps1  text eol=crlf
