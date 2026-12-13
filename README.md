@@ -24,15 +24,15 @@ Dashboard web ────┘        │
 | Fonctionnalité | User stories |
 |---|---|
 | Extraction du titre, du prix, du stock et des variantes d'une page produit (Shopify et sites génériques) | US01 à US04 |
-| Comptes utilisateurs, connexion par jeton JWT, API documentée (Swagger) | US05 à US08 |
+| Comptes utilisateurs (inscription depuis le tableau de bord ou l'extension), connexion par jeton JWT, API documentée (Swagger) | US05 à US08 |
 | Extension Chrome : analyser une page, suivre un produit, voir son historique | US09 à US13 |
 | Relecture automatique des produits suivis, détection des baisses, hausses et ruptures | US14, US15 |
-| Alertes par email, activables et désactivables | US16, US17, US19 |
+| Alertes par email (mises en page, avec email de test), activables et désactivables | US16, US17, US19 |
 | Boutiques concurrentes suivies, comparaison des prix entre boutiques, rapprochement des produits | US20 à US22 |
 | Prix anormaux, prévision du prix (ARIMA), probabilité de baisse (XGBoost) | US23 à US25 |
 | Tableau de bord : vue d'ensemble, courbe de prix, comparatif, historique des alertes | US26 à US29 |
 | Export CSV pour Excel | US30 |
-| Plateforme complète avec Docker, tests et intégration continue, démonstration | US31 à US33 |
+| Plateforme complète avec Docker, tests et intégration continue, démonstration (boutiques fictives, mode démonstration) | US31 à US33 |
 
 Les alertes Telegram (US18) ne sont pas réalisées : le canal existe dans le modèle de données, mais
 seules les alertes par email sont envoyées.
@@ -93,27 +93,48 @@ empaquetée** → choisir le dossier `spylens-extension/dist`. L'extension appel
 
 ## Démonstration
 
-Un jeu de données prêt à présenter se charge en une commande, la plateforme Docker étant démarrée :
+Un jeu de données prêt à présenter se charge en une commande, la plateforme Docker étant démarrée.
+
+**Dans le compte de démonstration** (`demo@spylens.test` / `spylens-demo`, créé s'il n'existe pas) :
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File demo\charger-demo.ps1
 ```
 
-Sous Linux ou macOS : `sh demo/charger-demo.sh`.
+**Dans votre propre compte** (créé au préalable avec « Créer un compte ») ; vous recevez alors les
+emails d'alerte à votre adresse :
 
-- **Compte** : `demo@spylens.test` / `spylens-demo`
+```powershell
+powershell -ExecutionPolicy Bypass -File demo\charger-demo.ps1 -Email votre.adresse@gmail.com
+```
+
+Sous Linux ou macOS : `sh demo/charger-demo.sh` ou `sh demo/charger-demo.sh votre.adresse@gmail.com`.
+
 - **Contenu** : 3 boutiques concurrentes fictives (TechMarket, ElectroPlus, Numériko) et 15 produits
   high-tech avec 90 jours d'historique. Les données couvrent baisses et hausses de prix, une rupture
   de stock, une promotion inhabituelle, une erreur de prix (Dyson à 64,90 € au lieu de 649 €), des
-  produits vendus dans plusieurs boutiques et 13 alertes déjà envoyées.
-- **Pages des boutiques fictives** : <http://localhost:5173/demo/index.html>. Ouvrir l'extension
-  sur l'une d'elles montre l'historique, la prévision et la comparaison sans connexion internet.
+  produits vendus dans plusieurs boutiques, 9 alertes et 13 alertes déjà déclenchées.
+- **Boutiques fictives** : <http://localhost:5173/demo/index.html>. Chaque boutique a son identité,
+  une page d'accueil et des fiches produit complètes (illustrations originales, prix, stock,
+  caractéristiques, avis). Ouvrir l'extension sur une fiche montre l'historique, la prévision et la
+  comparaison sans connexion internet.
+- **Relançable** : seules les données de démonstration sont remplacées ; le compte, son mot de passe
+  et ses vrais produits suivis restent. Les dates sont recalculées pour que l'historique se termine le
+  jour même. Une seule copie de la démonstration existe : la charger dans un compte la retire du
+  compte précédent.
 
-La commande peut être relancée à tout moment. Elle remplace la démonstration précédente sans toucher
-aux autres données, et recalcule les dates pour que l'historique se termine le jour même. Les
-données sont générées par [`demo/generer_demo.py`](demo/generer_demo.py).
+### Mode démonstration et emails
 
-Le déroulé minute par minute de la soutenance est dans
+- **Simuler un changement de prix** : dans le tableau de bord, page **Courbe de prix**, un produit d'une
+  boutique fictive affiche le panneau « Mode démonstration ». Le nouveau prix est traité comme un vrai
+  relevé : changements détectés, historique des alertes et **vrais emails**. Exemple : casque Sony chez
+  TechMarket à 279,99 € → baisse de 12,5 %, l'alerte « baisse d'au moins 5 % » envoie un email.
+  Ce mode ne concerne jamais les vraies boutiques ; `SPYLENS_DEMO=false` dans `.env` le coupe.
+- **Vérifier l'envoi des emails** : page **Historique des alertes**, bouton « ✉ Envoyer un email de
+  test ». Il faut `MAIL_PASSWORD` dans `.env` (mot de passe d'application Gmail).
+
+Les données sont générées par [`demo/generer_demo.py`](demo/generer_demo.py) (pages :
+[`demo/vitrine.py`](demo/vitrine.py)). Le déroulé minute par minute de la soutenance est dans
 [`docs/soutenance/script-demo.md`](docs/soutenance/script-demo.md).
 
 > Les pages de démonstration sont à l'adresse `http://localhost:5173`. Si `DASHBOARD_PORT` est
@@ -127,6 +148,7 @@ Le déroulé minute par minute de la soutenance est dans
 | `JWT_SECRET` | clé de signature des tokens de connexion (32 caractères minimum) |
 | `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | compte Gmail qui envoie les alertes (vide = pas d'envoi) |
 | `SCHEDULER_INTERVAL_MS` | fréquence de relecture des produits suivis (3600000 = 1 h) |
+| `SPYLENS_DEMO` | mode démonstration : simuler un changement de prix chez les boutiques fictives (`true` par défaut avec Docker) |
 | `ENGINE_PORT`, `BACKEND_PORT`, `DASHBOARD_PORT` | ports sur la machine (facultatif) |
 
 Le modèle commenté est dans [`.env.example`](.env.example).
@@ -153,9 +175,9 @@ tables), puis depuis la racine du projet :
 
 | Composant | Commande | Tests |
 |---|---|---|
-| API (JUnit, base H2 en mémoire) | `cd spylens-backend` · `mvn test` | 164 |
+| API (JUnit, base H2 en mémoire) | `cd spylens-backend` · `mvn test` | 192 |
 | Moteur Python (pytest) | `cd spylens` · `python -m pytest` | 79 |
-| Dashboard (Vitest) | `cd spylens-dashboard` · `npm test` | 15 |
+| Dashboard (Vitest) | `cd spylens-dashboard` · `npm test` | 23 |
 | Extension Chrome (vérification TypeScript) | `cd spylens-extension` · `npx tsc --noEmit -p .` | — |
 
 `mvn test` produit aussi le rapport de couverture JaCoCo : `spylens-backend/target/site/jacoco/index.html`.

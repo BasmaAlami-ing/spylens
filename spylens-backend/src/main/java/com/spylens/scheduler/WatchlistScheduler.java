@@ -2,6 +2,7 @@ package com.spylens.scheduler;
 
 import com.spylens.entity.PriceSnapshot;
 import com.spylens.entity.Product;
+import com.spylens.entity.ProductEvent;
 import com.spylens.entity.Watchlist;
 import com.spylens.extraction.ExtractionClient;
 import com.spylens.extraction.ExtractionException;
@@ -83,31 +84,8 @@ public class WatchlistScheduler {
                 return false;
             }
 
-            BigDecimal price    = BigDecimal.valueOf(resp.price());
-            String     currency = resp.currency();
-            Boolean    inStock  = resp.inStock();   // null : le site n'indique pas le stock (souvent Shopify)
-
-            // Enregistrer seulement si différent du dernier relevé
-            Optional<PriceSnapshot> last =
-                    snapshotRepo.findTopByProductIdOrderByCollectedAtDesc(product.getId());
-
-            // Un stock inconnu (null) ne compte pas comme un changement : sinon chaque relecture
-            // d'un site qui ne l'indique pas créerait un relevé. (Avant : NullPointerException.)
-            boolean changed = last.isEmpty()
-                    || last.get().getPrice().compareTo(price) != 0
-                    || (inStock != null && !inStock.equals(last.get().getInStock()));
-
-            PriceSnapshot previous = last.orElse(null);
-            PriceSnapshot current  = new PriceSnapshot(product, price, currency, inStock);
-
-            if (changed) {
-                PriceSnapshot saved = snapshotRepo.save(current);
-                changeDetector.detect(product, previous, saved);
-                log.info("Planificateur : nouveau snapshot pour « {} » → {} {}",
-                        product.getTitle(), price, currency);
-            } else {
-                log.debug("Planificateur : pas de changement pour « {} »", product.getTitle());
-            }
+            // null pour le stock : le site ne l'indique pas (souvent Shopify)
+            recordReading(product, BigDecimal.valueOf(resp.price()), resp.currency(), resp.inStock());
             return true;
 
         } catch (ExtractionException ex) {
@@ -118,5 +96,32 @@ public class WatchlistScheduler {
                     product.getUrl(), ex.getMessage());
         }
         return false;
+    }
+
+    /** Résultat d'un relevé : enregistré ou non (rien n'a changé), et changements détectés. */
+    public record Reading(boolean changed, PriceSnapshot previous, List<ProductEvent> events) {}
+
+    /**
+     * Enregistre un relevé s'il diffère du précédent, puis détecte les changements
+     * (événements, prix anormal, alertes et emails). Utilisé par la relecture et par le mode démonstration.
+     */
+    public Reading recordReading(Product product, BigDecimal price, String currency, Boolean inStock) {
+        Optional<PriceSnapshot> last = snapshotRepo.findTopByProductIdOrderByCollectedAtDesc(product.getId());
+
+        // Un stock inconnu (null) ne compte pas comme un changement : sinon chaque relecture
+        // d'un site qui ne l'indique pas créerait un relevé. (Avant : NullPointerException.)
+        boolean changed = last.isEmpty()
+                || last.get().getPrice().compareTo(price) != 0
+                || (inStock != null && !inStock.equals(last.get().getInStock()));
+
+        PriceSnapshot previous = last.orElse(null);
+        if (!changed) {
+            log.debug("Planificateur : pas de changement pour « {} »", product.getTitle());
+            return new Reading(false, previous, List.of());
+        }
+        PriceSnapshot saved = snapshotRepo.save(new PriceSnapshot(product, price, currency, inStock));
+        List<ProductEvent> events = changeDetector.detect(product, previous, saved);
+        log.info("Planificateur : nouveau snapshot pour « {} » → {} {}", product.getTitle(), price, currency);
+        return new Reading(true, previous, events);
     }
 }

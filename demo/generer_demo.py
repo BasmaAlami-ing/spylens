@@ -2,9 +2,14 @@
 
 Produit deux choses, toujours identiques d'une exécution à l'autre :
   - demo/donnees-demo.sql : le script SQL chargé par demo/charger-demo.ps1 (ou .sh) ;
-  - spylens-dashboard/public/demo/ : une page produit par article des boutiques fictives,
-    servie par le dashboard (http://localhost:5173/demo/index.html) pour montrer l'extension
-    Chrome sans internet.
+  - spylens-dashboard/public/demo/ : les trois boutiques fictives (portail, accueil de chaque
+    boutique, fiches produit, illustrations), servies par le dashboard
+    (http://localhost:5173/demo/index.html) pour montrer l'extension Chrome sans internet.
+    Mise en page : demo/vitrine.py.
+
+Compte : les données vont dans le compte de démonstration (créé s'il n'existe pas) ou, avec
+« charger-demo.ps1 -Email … », dans un compte existant. Seules les données de démonstration
+sont remplacées : le compte, son mot de passe et ses vrais produits suivis ne changent pas.
 
 Les dates sont relatives au moment du chargement (UTC_TIMESTAMP() - n minutes) : l'historique
 se termine toujours « aujourd'hui », même si la démo est chargée des semaines plus tard.
@@ -19,11 +24,14 @@ Usage (depuis la racine du dépôt) :  python demo/generer_demo.py
 
 from __future__ import annotations
 
-import html
-import json
+import shutil
+import sys
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import vitrine  # noqa: E402  (mise en page des boutiques, même dossier)
 
 RACINE = Path(__file__).resolve().parent.parent
 SQL_SORTIE = RACINE / "demo" / "donnees-demo.sql"
@@ -43,12 +51,24 @@ class Boutique:
     domaine: str
     nom: str
     plateforme: str  # SHOPIFY | GENERIC
+    sigle: str
+    couleur: str
+    couleur_fonce: str
+    slogan: str
+    bandeau: str
+
+    def vue(self) -> vitrine.BoutiqueVue:
+        return vitrine.BoutiqueVue(self.cle, self.nom, self.domaine, self.sigle, self.couleur,
+                                   self.couleur_fonce, self.slogan, self.bandeau)
 
 
 BOUTIQUES = [
-    Boutique("techmarket", "techmarket.example", "TechMarket", "GENERIC"),
-    Boutique("electroplus", "electroplus.example", "ElectroPlus", "SHOPIFY"),
-    Boutique("numeriko", "numeriko.example", "Numériko", "GENERIC"),
+    Boutique("techmarket", "techmarket.example", "TechMarket", "GENERIC", "TM", "#2563eb", "#1e3a8a",
+             "La tech au meilleur prix", "Livraison offerte dès 49 € · Retours gratuits sous 30 jours"),
+    Boutique("electroplus", "electroplus.example", "ElectroPlus", "SHOPIFY", "E+", "#ea580c", "#9a3412",
+             "L'électronique en plus simple", "Expédition en 24 h · Paiement en 3 fois sans frais"),
+    Boutique("numeriko", "numeriko.example", "Numériko", "GENERIC", "N", "#059669", "#065f46",
+             "Le numérique malin", "Retrait gratuit en magasin · Garantie 2 ans sur tout le site"),
 ]
 PAR_CLE = {b.cle: b for b in BOUTIQUES}
 
@@ -73,6 +93,27 @@ class Produit:
     @property
     def var(self) -> str:
         return "@p_" + self.cle.replace("-", "_")
+
+    @property
+    def famille(self) -> str:
+        suffixe = self.cle.split("-", 1)[1]
+        return {"iphone256": "iphone", "tab": "tablette", "switch": "console", "mx": "souris"}.get(suffixe, suffixe)
+
+    @property
+    def image(self) -> str:
+        return f"{URL_PAGES}/img/{self.famille}.svg"
+
+    def vue(self) -> vitrine.ProduitVue:
+        prix, stock = self.releves[-1][1], self.releves[-1][2]
+        precedent = self.releves[-2][1] if len(self.releves) > 1 else None
+        return vitrine.ProduitVue(
+            titre=self.titre, slug=self.slug, famille=self.famille, categorie=self.categorie,
+            url=self.url, image_url=self.image, prix=prix,
+            ancien_prix=precedent if precedent is not None and precedent > prix else None,
+            en_stock=stock,
+            note=round(4.2 + (self.index * 3 % 7) / 10, 1),
+            nb_avis=37 + (self.index * 53) % 260,
+            boutique=PAR_CLE[self.boutique].vue())
 
 
 def r(*points) -> list[tuple[int, float, bool]]:
@@ -246,40 +287,42 @@ def generer_sql() -> str:
     w("-- SpyLens — jeu de données de démonstration (US33)")
     w("-- FICHIER GÉNÉRÉ par demo/generer_demo.py : ne pas modifier à la main.")
     w("-- Chargement : demo/charger-demo.ps1 (Windows) ou demo/charger-demo.sh (Linux, macOS).")
-    w("-- Relançable : les données de démonstration précédentes sont d'abord supprimées.")
-    w(f"-- Compte : {DEMO_EMAIL} / {DEMO_MOT_DE_PASSE}")
+    w("-- Relançable : seules les données de démonstration précédentes sont remplacées.")
+    w(f"-- Compte : @demo_email (défini par le script de chargement), sinon {DEMO_EMAIL} / {DEMO_MOT_DE_PASSE}")
     w("")
     w("SET NAMES utf8mb4;")
     w("START TRANSACTION;")
     w("")
-    w("-- ── 1. Supprimer la démonstration précédente ──────────────────────────────")
-    w(f"SET @demo_user := (SELECT id FROM users WHERE email = {q(DEMO_EMAIL)});")
+    w("-- ── 1. Compte qui reçoit la démonstration ─────────────────────────────────")
+    w(f"SET @demo_email := IFNULL(@demo_email, {q(DEMO_EMAIL)});")
+    w("-- Le compte de démonstration est créé s'il n'existe pas ; un autre compte doit déjà exister")
+    w(f"INSERT IGNORE INTO users (email, password) SELECT {q(DEMO_EMAIL)}, {q(DEMO_HASH)} FROM DUAL "
+      f"WHERE @demo_email = {q(DEMO_EMAIL)};")
+    w("SET @demo_user := (SELECT id FROM users WHERE email = @demo_email);")
+    w("-- Compte introuvable : erreur explicite, rien n'est modifié")
+    w("DROP TEMPORARY TABLE IF EXISTS demo_verification;")
+    w("CREATE TEMPORARY TABLE demo_verification (compte_introuvable_creez_le_d_abord BIGINT NOT NULL);")
+    w("INSERT INTO demo_verification VALUES (@demo_user);")
+    w("DROP TEMPORARY TABLE demo_verification;")
+    w("")
+    w("-- ── 2. Supprimer la démonstration précédente (le compte et ses vrais produits restent) ──")
     w("DROP TEMPORARY TABLE IF EXISTS demo_products;")
     w("CREATE TEMPORARY TABLE demo_products AS")
     w("  SELECT p.id FROM products p JOIN stores s ON s.id = p.store_id")
     w(f"  WHERE s.domain IN ({domaines}) OR p.url LIKE {q(URL_PAGES + '/%')};")
     w("DELETE FROM alert_notifications WHERE product_id IN (SELECT id FROM demo_products);")
-    w("DELETE FROM alert_notifications WHERE user_id = @demo_user;")
     w("DELETE FROM alerts WHERE product_id IN (SELECT id FROM demo_products);")
-    w("DELETE FROM alerts WHERE user_id = @demo_user;")
     w("DELETE FROM product_matches WHERE product_a_id IN (SELECT id FROM demo_products);")
     w("DELETE FROM product_matches WHERE product_b_id IN (SELECT id FROM demo_products);")
-    w("DELETE FROM product_matches WHERE user_id = @demo_user;")
     w("DELETE FROM watchlists WHERE product_id IN (SELECT id FROM demo_products);")
     w(f"DELETE w FROM watchlists w JOIN stores s ON s.id = w.store_id WHERE s.domain IN ({domaines});")
-    w("DELETE FROM watchlists WHERE user_id = @demo_user;")
     w("DELETE FROM events WHERE product_id IN (SELECT id FROM demo_products);")
     w("DELETE FROM price_snapshots WHERE product_id IN (SELECT id FROM demo_products);")
     w("DELETE FROM products WHERE id IN (SELECT id FROM demo_products);")
     w(f"DELETE FROM stores WHERE domain IN ({domaines});")
-    w(f"DELETE FROM users WHERE email = {q(DEMO_EMAIL)};")
     w("DROP TEMPORARY TABLE demo_products;")
     w("")
-    w("-- ── 2. Compte de démonstration ─────────────────────────────────────────────")
-    w(f"INSERT INTO users (email, password) VALUES ({q(DEMO_EMAIL)}, {q(DEMO_HASH)});")
-    w("SET @demo_user := LAST_INSERT_ID();")
-    w("")
-    w("-- ── 3. Boutiques concurrentes (fictives), suivies par le compte de démo ────")
+    w("-- ── 3. Boutiques concurrentes (fictives), suivies par le compte ────────────")
     for b in BOUTIQUES:
         w(f"INSERT INTO stores (domain, platform, last_scanned_at) VALUES "
           f"({q(b.domaine)}, {q(b.plateforme)}, {il_y_a(30)});")
@@ -293,7 +336,7 @@ def generer_sql() -> str:
     for p in PRODUITS:
         w(f"-- {p.titre} ({PAR_CLE[p.boutique].nom})")
         w(f"INSERT INTO products (store_id, title, url, image, category) VALUES "
-          f"(@s_{p.boutique}, {q(p.titre)}, {q(p.url)}, NULL, {q(p.categorie)});")
+          f"(@s_{p.boutique}, {q(p.titre)}, {q(p.url)}, {q(p.image)}, {q(p.categorie)});")
         w(f"SET {p.var} := LAST_INSERT_ID();")
         premier = minutes(p, p.releves[0][0])
         w(f"INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES "
@@ -334,101 +377,28 @@ def generer_sql() -> str:
     return "\n".join(l) + "\n"
 
 
-# ── Pages produit des boutiques fictives ─────────────────────────────────────
-STYLE = """
-  :root { color-scheme: light; --accent: #1f6feb; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f5f6f8; color: #1d2330; }
-  header { background: #fff; border-bottom: 1px solid #e3e6eb; padding: 14px 16px; }
-  header strong { font-size: 1.2rem; }
-  main { max-width: 760px; margin: 24px auto; padding: 0 16px; }
-  .carte { background: #fff; border: 1px solid #e3e6eb; border-radius: 12px; padding: 24px; }
-  h1 { font-size: 1.5rem; margin: 0 0 8px; }
-  .prix { font-size: 2rem; font-weight: 700; margin: 16px 0 4px; }
-  .stock { font-weight: 600; } .ok { color: #1a7f37; } .ko { color: #cf222e; }
-  .note { margin-top: 20px; font-size: .9rem; color: #57606a; }
-  ul { padding-left: 20px; } li { margin: 6px 0; } a { color: var(--accent); }
-"""
-
-
-def page_produit(p: Produit) -> str:
-    b = PAR_CLE[p.boutique]
-    _, prix, stock = p.releves[-1]
-    donnees = {
-        "@context": "https://schema.org",
-        "@type": "Product",
-        "name": p.titre,
-        "category": p.categorie,
-        "offers": {
-            "@type": "Offer",
-            "url": p.url,
-            "price": f"{prix:.2f}",
-            "priceCurrency": "EUR",
-            "availability": "https://schema.org/" + ("InStock" if stock else "OutOfStock"),
-        },
-    }
-    prix_fr = f"{prix:,.2f}".replace(",", " ").replace(".", ",")
-    e = html.escape
-    return f"""<!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(p.titre)} | {e(b.nom)}</title>
-<meta property="og:title" content="{e(p.titre)}">
-<meta property="og:site_name" content="{e(b.nom)}">
-<meta property="product:price:amount" content="{prix:.2f}">
-<meta property="product:price:currency" content="EUR">
-<script type="application/ld+json">{json.dumps(donnees, ensure_ascii=False)}</script>
-<style>{STYLE}</style>
-</head>
-<body>
-<header><strong>{e(b.nom)}</strong> · boutique fictive</header>
-<main>
-  <div class="carte">
-    <h1>{e(p.titre)}</h1>
-    <div>{e(p.categorie)}</div>
-    <div class="prix">{prix_fr} €</div>
-    <div class="stock {'ok' if stock else 'ko'}">{'En stock' if stock else 'Rupture de stock'}</div>
-    <p class="note">Page de démonstration SpyLens : boutique et prix fictifs.
-      Ouvrez l'extension SpyLens sur cette page pour voir l'historique, la prévision et la comparaison.
-      <br><a href="../index.html">Tous les produits de démonstration</a></p>
-  </div>
-</main>
-</body>
-</html>
-"""
-
-
-def page_index() -> str:
-    e = html.escape
-    blocs = []
+# ── Boutiques fictives : pages et illustrations (mise en page dans demo/vitrine.py) ──
+def generer_pages() -> int:
+    """Réécrit tout le dossier public/demo du dashboard. Renvoie le nombre de fichiers."""
+    if PAGES_SORTIE.exists():
+        shutil.rmtree(PAGES_SORTIE)
+    (PAGES_SORTIE / "img").mkdir(parents=True)
+    fichiers: dict[Path, str] = {PAGES_SORTIE / "boutique.css": vitrine.CSS}
+    for famille, svg in vitrine.ILLUSTRATIONS.items():
+        fichiers[PAGES_SORTIE / "img" / f"{famille}.svg"] = svg
+    portail = []
     for b in BOUTIQUES:
-        lignes = "\n".join(
-            f'      <li><a href="{p.boutique}/{p.slug}.html">{e(p.titre)}</a></li>'
-            for p in PRODUITS if p.boutique == b.cle)
-        blocs.append(f"    <h2>{e(b.nom)} <small>({e(b.domaine)})</small></h2>\n    <ul>\n{lignes}\n    </ul>")
-    contenu = "\n".join(blocs)
-    return f"""<!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Boutiques de démonstration</title>
-<style>{STYLE}</style>
-</head>
-<body>
-<header><strong>SpyLens</strong> · boutiques de démonstration</header>
-<main>
-  <div class="carte">
-    <p>Trois boutiques fictives, chargées par <code>demo/charger-demo.ps1</code>.
-      Compte : <code>{DEMO_EMAIL}</code> / <code>{DEMO_MOT_DE_PASSE}</code>.</p>
-{contenu}
-  </div>
-</main>
-</body>
-</html>
-"""
+        (PAGES_SORTIE / b.cle).mkdir()
+        vues = [p.vue() for p in PRODUITS if p.boutique == b.cle]
+        portail.append((b.vue(), vues))
+        fichiers[PAGES_SORTIE / b.cle / "index.html"] = vitrine.page_boutique(b.vue(), vues)
+        for v in vues:
+            autres = [o for o in vues if o.slug != v.slug]
+            fichiers[PAGES_SORTIE / b.cle / f"{v.slug}.html"] = vitrine.page_produit(v, autres)
+    fichiers[PAGES_SORTIE / "index.html"] = vitrine.page_portail(portail)
+    for chemin, contenu in fichiers.items():
+        chemin.write_text(contenu, encoding="utf-8", newline="\n")
+    return len(fichiers)
 
 
 def main() -> None:
@@ -438,11 +408,7 @@ def main() -> None:
 
     SQL_SORTIE.write_text(generer_sql(), encoding="utf-8", newline="\n")
 
-    for b in BOUTIQUES:
-        (PAGES_SORTIE / b.cle).mkdir(parents=True, exist_ok=True)
-    for p in PRODUITS:
-        (PAGES_SORTIE / p.boutique / f"{p.slug}.html").write_text(page_produit(p), encoding="utf-8", newline="\n")
-    (PAGES_SORTIE / "index.html").write_text(page_index(), encoding="utf-8", newline="\n")
+    nb_fichiers = generer_pages()
 
     evenements = [ev for p in PRODUITS for ev in p.evenements]
     anomalies = [(p.cle, ev["nouveau"], ev["ancien"]) for p in PRODUITS for ev in p.evenements
@@ -451,7 +417,7 @@ def main() -> None:
           f"{sum(len(p.releves) for p in PRODUITS)} relevés, {len(evenements)} événements")
     print("Prix anormaux :", anomalies)
     print(f"SQL   : {SQL_SORTIE.relative_to(RACINE)}")
-    print(f"Pages : {PAGES_SORTIE.relative_to(RACINE)} ({len(PRODUITS) + 1} fichiers)")
+    print(f"Pages : {PAGES_SORTIE.relative_to(RACINE)} ({nb_fichiers} fichiers)")
 
 
 if __name__ == "__main__":

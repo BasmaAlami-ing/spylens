@@ -195,7 +195,30 @@ jobs:
           test "$(echo "$history" | jq .total)" -eq 13
           echo "Page produit pour l'extension :"
           curl -fsS http://localhost:5173/demo/techmarket/casque-sony-wh-1000xm5.html | grep 'application/ld+json' > /dev/null
+          curl -fsS -o /dev/null http://localhost:5173/demo/img/sony.svg
           echo "Démonstration OK"
+      - name: Démonstration dans un compte existant, mode démo et email de test
+        run: |
+          # Un compte qui n'existe pas est refusé, sans rien modifier
+          if sh demo/charger-demo.sh inconnu@spylens.test; then echo "Le compte inconnu aurait dû être refusé"; exit 1; fi
+          # Compte créé pendant le test de fumée : il reçoit la démonstration et garde son mot de passe
+          sh demo/charger-demo.sh ci@spylens.test
+          token=$(curl -fsS -X POST -H 'Content-Type: application/json' \
+            -d '{"email":"ci@spylens.test","password":"motdepasse-ci"}' http://localhost:8080/auth/login | jq -r .token)
+          test "$(curl -fsS -H "Authorization: Bearer $token" "http://localhost:8080/dashboard/summary?days=7" | jq .followedProducts)" -eq 15
+          # Mode démonstration : baisse simulée chez TechMarket → baisse détectée et alerte déclenchée
+          test "$(curl -fsS -H "Authorization: Bearer $token" http://localhost:8080/demo/status | jq .enabled)" = "true"
+          id=$(curl -fsS -H "Authorization: Bearer $token" http://localhost:8080/watchlist \
+            | jq -r '.[] | select(.title == "Casque Sony WH-1000XM5 Noir") | .productId')
+          result=$(curl -fsS -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+            -d '{"price": 279.99}' "http://localhost:8080/demo/products/$id/price")
+          echo "$result" | jq .
+          echo "$result" | jq -e '.changed and (.events | index("PRICE_DROP")) and .alertsSent >= 1' > /dev/null
+          # Email de test : sans MAIL_PASSWORD (valeurs d'exemple), réponse 503 avec un message clair
+          code=$(curl -s -o mail.json -w '%{http_code}' -X POST -H "Authorization: Bearer $token" http://localhost:8080/alerts/test-email)
+          cat mail.json; echo
+          test "$code" -eq 503 && grep -q MAIL_PASSWORD mail.json
+          echo "Compte existant, mode démo et email de test OK"
       - name: Journaux des conteneurs en cas d'échec
         if: failure()
         run: docker compose ps -a && docker compose logs --tail=150

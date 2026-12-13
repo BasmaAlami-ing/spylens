@@ -2,6 +2,7 @@ package com.spylens.alert;
 
 import com.spylens.auth.MessageResponse;
 import com.spylens.entity.ProductEvent;
+import com.spylens.notification.EmailNotifier;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -26,9 +27,41 @@ public class AlertController {
     private final AlertService        alertService;
     private final AlertHistoryService historyService;
 
-    public AlertController(AlertService alertService, AlertHistoryService historyService) {
+    private final EmailNotifier       emailNotifier;
+
+    public AlertController(AlertService alertService, AlertHistoryService historyService, EmailNotifier emailNotifier) {
         this.alertService   = alertService;
         this.historyService = historyService;
+        this.emailNotifier  = emailNotifier;
+    }
+
+    @PostMapping("/test-email")
+    @Operation(summary = "Envoyer un email de test à l'utilisateur connecté",
+            description = "Même mise en page qu'une vraie alerte, sur un exemple de baisse de prix. "
+                    + "Vérifie que l'envoi d'emails (MAIL_PASSWORD) fonctionne.")
+    @ApiResponse(responseCode = "200", description = "Email envoyé",
+            content = @Content(schema = @Schema(implementation = MessageResponse.class), examples = @ExampleObject(value = """
+                    {"message": "Email de test envoyé à alice@example.com. Vérifiez votre boîte de réception (et le dossier Spam)."}""")))
+    @ApiResponse(responseCode = "503", description = "Envoi non configuré ou refusé par le serveur SMTP",
+            content = @Content(schema = @Schema(implementation = MessageResponse.class), examples = @ExampleObject(value = """
+                    {"message": "L'envoi d'emails n'est pas configuré : renseignez MAIL_PASSWORD dans le fichier .env, puis relancez « docker compose up -d »."}""")))
+    public ResponseEntity<MessageResponse> testEmail(@AuthenticationPrincipal UserDetails user) {
+        if (!emailNotifier.isConfigured()) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(new MessageResponse(
+                    "L'envoi d'emails n'est pas configuré : renseignez MAIL_PASSWORD dans le fichier .env, "
+                    + "puis relancez « docker compose up -d »."));
+        }
+        try {
+            emailNotifier.sendTest(user.getUsername());
+            return ResponseEntity.ok(new MessageResponse("Email de test envoyé à " + user.getUsername()
+                    + ". Vérifiez votre boîte de réception (et le dossier Spam)."));
+        } catch (Exception e) {
+            Throwable root = e;
+            while (root.getCause() != null && root.getCause() != root) root = root.getCause();
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(new MessageResponse(
+                    "L'envoi a échoué : " + root.getMessage()
+                    + ". Vérifiez MAIL_USERNAME et MAIL_PASSWORD (mot de passe d'application Gmail) dans .env."));
+        }
     }
 
     @GetMapping("/history")

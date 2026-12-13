@@ -56,6 +56,49 @@ export async function apiGet<T>(path: string, token: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export async function apiPost<T>(path: string, token: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new Error(`Impossible de joindre l'API (${API_URL}).`);
+  }
+  if (res.status === 401) throw new UnauthorizedError();
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.message ?? `Erreur ${res.status}`);
+  return data as T;
+}
+
+/** Message d'erreur de l'inscription, à partir de la réponse de l'API. */
+export function registerError(status: number, message?: string): string {
+  if (status === 409) return "Cette adresse est déjà utilisée. Connectez-vous, ou choisissez une autre adresse.";
+  if (status === 400) return "Adresse email invalide, ou mot de passe trop court (8 caractères minimum).";
+  return message ?? `Erreur ${status}`;
+}
+
+/** US05 — création d'un compte, puis connexion automatique. */
+export async function register(email: string, password: string): Promise<Session> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+  } catch {
+    throw new Error(`Impossible de joindre l'API (${API_URL}).`);
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(registerError(res.status, data?.message));
+  }
+  return login(email, password);
+}
+
 export async function login(email: string, password: string): Promise<Session> {
   let res: Response;
   try {

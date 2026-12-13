@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { apiGet, UnauthorizedError } from "../api";
+import { apiGet, apiPost, UnauthorizedError } from "../api";
 import { EVENT_LABELS, EVENT_TONE, formatChange, formatFullDate, formatPrice, plural } from "../format";
 import { navigate, routeHref } from "../route";
 import ExportButton from "../components/ExportButton";
@@ -82,6 +82,20 @@ export default function AlertHistoryPage({ token, params, onUnauthorized }: Prop
 
   const filtered = Boolean(productId || type);
 
+  // Email de test : vérifie l'envoi des alertes (même mise en page qu'une vraie alerte)
+  const [mail, setMail] = useState<{ sending: boolean; result: { ok: boolean; text: string } | null }>(
+    { sending: false, result: null });
+  async function sendTestEmail() {
+    setMail({ sending: true, result: null });
+    try {
+      const r = await apiPost<{ message: string }>("/alerts/test-email", token);
+      setMail({ sending: false, result: { ok: true, text: r.message } });
+    } catch (e) {
+      if (e instanceof UnauthorizedError) onUnauthorized();
+      setMail({ sending: false, result: { ok: false, text: e instanceof Error ? e.message : "Erreur inconnue" } });
+    }
+  }
+
   return (
     <div className="page">
       <header className="page__header">
@@ -112,9 +126,15 @@ export default function AlertHistoryPage({ token, params, onUnauthorized }: Prop
           <ExportButton path={withQuery("/exports/alerts.csv", { productId, type })} token={token}
                         fallbackName="spylens-alertes.csv" onUnauthorized={onUnauthorized}
                         disabled={data?.total === 0} />
+          <button className="btn btn--ghost" onClick={sendTestEmail} disabled={mail.sending}>
+            {mail.sending ? "Envoi…" : "✉ Envoyer un email de test"}
+          </button>
         </div>
       </header>
 
+      {mail.result && (
+        <div className={`alert ${mail.result.ok ? "alert--success" : "alert--error"}`} role="status">{mail.result.text}</div>
+      )}
       {error && <div className="alert alert--error">{error}</div>}
 
       <section className="card" aria-busy={loading}>

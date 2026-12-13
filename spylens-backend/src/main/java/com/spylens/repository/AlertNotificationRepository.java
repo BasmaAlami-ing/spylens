@@ -14,6 +14,9 @@ public interface AlertNotificationRepository extends JpaRepository<AlertNotifica
 
     boolean existsByAlertIdAndEventId(Long alertId, Long eventId);
 
+    /** Alertes déclenchées par ces événements (mode démonstration : nombre d'emails partis). */
+    long countByEventIdIn(java.util.Collection<Long> eventIds);
+
     /** Historique de l'utilisateur, plus récentes en premier ; filtres facultatifs (null = tous). */
     @Query(value = "select n from AlertNotification n where n.user.id = :userId " +
                    "and (:productId is null or n.product.id = :productId) " +

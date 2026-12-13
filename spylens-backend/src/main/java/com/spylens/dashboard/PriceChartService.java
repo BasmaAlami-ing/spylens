@@ -87,6 +87,7 @@ public class PriceChartService {
         }
 
         return new PriceChartDto(product.getId(), product.getTitle(), product.getStore().getDomain(), product.getUrl(),
+                product.getImage(),
                 currency, days, from.toString(), now.toString(), before.map(PriceChartService::price).orElse(null),
                 points, drops, stats);
     }

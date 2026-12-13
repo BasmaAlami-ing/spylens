@@ -1,40 +1,41 @@
 -- SpyLens — jeu de données de démonstration (US33)
 -- FICHIER GÉNÉRÉ par demo/generer_demo.py : ne pas modifier à la main.
 -- Chargement : demo/charger-demo.ps1 (Windows) ou demo/charger-demo.sh (Linux, macOS).
--- Relançable : les données de démonstration précédentes sont d'abord supprimées.
--- Compte : demo@spylens.test / spylens-demo
+-- Relançable : seules les données de démonstration précédentes sont remplacées.
+-- Compte : @demo_email (défini par le script de chargement), sinon demo@spylens.test / spylens-demo
 
 SET NAMES utf8mb4;
 START TRANSACTION;
 
--- ── 1. Supprimer la démonstration précédente ──────────────────────────────
-SET @demo_user := (SELECT id FROM users WHERE email = 'demo@spylens.test');
+-- ── 1. Compte qui reçoit la démonstration ─────────────────────────────────
+SET @demo_email := IFNULL(@demo_email, 'demo@spylens.test');
+-- Le compte de démonstration est créé s'il n'existe pas ; un autre compte doit déjà exister
+INSERT IGNORE INTO users (email, password) SELECT 'demo@spylens.test', '$2a$10$9Qf1sLNBvHfNSfM4U/Ls4ORSezPXmmL2BOt04t.jZzWspXN1GhAkC' FROM DUAL WHERE @demo_email = 'demo@spylens.test';
+SET @demo_user := (SELECT id FROM users WHERE email = @demo_email);
+-- Compte introuvable : erreur explicite, rien n'est modifié
+DROP TEMPORARY TABLE IF EXISTS demo_verification;
+CREATE TEMPORARY TABLE demo_verification (compte_introuvable_creez_le_d_abord BIGINT NOT NULL);
+INSERT INTO demo_verification VALUES (@demo_user);
+DROP TEMPORARY TABLE demo_verification;
+
+-- ── 2. Supprimer la démonstration précédente (le compte et ses vrais produits restent) ──
 DROP TEMPORARY TABLE IF EXISTS demo_products;
 CREATE TEMPORARY TABLE demo_products AS
   SELECT p.id FROM products p JOIN stores s ON s.id = p.store_id
   WHERE s.domain IN ('techmarket.example', 'electroplus.example', 'numeriko.example') OR p.url LIKE 'http://localhost:5173/demo/%';
 DELETE FROM alert_notifications WHERE product_id IN (SELECT id FROM demo_products);
-DELETE FROM alert_notifications WHERE user_id = @demo_user;
 DELETE FROM alerts WHERE product_id IN (SELECT id FROM demo_products);
-DELETE FROM alerts WHERE user_id = @demo_user;
 DELETE FROM product_matches WHERE product_a_id IN (SELECT id FROM demo_products);
 DELETE FROM product_matches WHERE product_b_id IN (SELECT id FROM demo_products);
-DELETE FROM product_matches WHERE user_id = @demo_user;
 DELETE FROM watchlists WHERE product_id IN (SELECT id FROM demo_products);
 DELETE w FROM watchlists w JOIN stores s ON s.id = w.store_id WHERE s.domain IN ('techmarket.example', 'electroplus.example', 'numeriko.example');
-DELETE FROM watchlists WHERE user_id = @demo_user;
 DELETE FROM events WHERE product_id IN (SELECT id FROM demo_products);
 DELETE FROM price_snapshots WHERE product_id IN (SELECT id FROM demo_products);
 DELETE FROM products WHERE id IN (SELECT id FROM demo_products);
 DELETE FROM stores WHERE domain IN ('techmarket.example', 'electroplus.example', 'numeriko.example');
-DELETE FROM users WHERE email = 'demo@spylens.test';
 DROP TEMPORARY TABLE demo_products;
 
--- ── 2. Compte de démonstration ─────────────────────────────────────────────
-INSERT INTO users (email, password) VALUES ('demo@spylens.test', '$2a$10$9Qf1sLNBvHfNSfM4U/Ls4ORSezPXmmL2BOt04t.jZzWspXN1GhAkC');
-SET @demo_user := LAST_INSERT_ID();
-
--- ── 3. Boutiques concurrentes (fictives), suivies par le compte de démo ────
+-- ── 3. Boutiques concurrentes (fictives), suivies par le compte ────────────
 INSERT INTO stores (domain, platform, last_scanned_at) VALUES ('techmarket.example', 'GENERIC', UTC_TIMESTAMP() - INTERVAL 30 MINUTE);
 SET @s_techmarket := LAST_INSERT_ID();
 INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_user, NULL, @s_techmarket, UTC_TIMESTAMP() - INTERVAL 129600 MINUTE);
@@ -47,7 +48,7 @@ INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_u
 
 -- ── 4. Produits, relevés de prix et changements détectés ──────────────────
 -- Casque Sony WH-1000XM5 Noir (TechMarket)
-INSERT INTO products (store_id, title, url, image, category) VALUES (@s_techmarket, 'Casque Sony WH-1000XM5 Noir', 'http://localhost:5173/demo/techmarket/casque-sony-wh-1000xm5.html', NULL, 'Audio');
+INSERT INTO products (store_id, title, url, image, category) VALUES (@s_techmarket, 'Casque Sony WH-1000XM5 Noir', 'http://localhost:5173/demo/techmarket/casque-sony-wh-1000xm5.html', 'http://localhost:5173/demo/img/sony.svg', 'Audio');
 SET @p_tm_sony := LAST_INSERT_ID();
 INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_user, @p_tm_sony, NULL, UTC_TIMESTAMP() - INTERVAL 128237 MINUTE);
 INSERT INTO price_snapshots (product_id, price, currency, in_stock, collected_at) VALUES
@@ -82,7 +83,7 @@ INSERT INTO events (product_id, type, old_value, new_value, occurred_at) VALUES 
 SET @e10 := LAST_INSERT_ID();
 
 -- Sony WH-1000XM5 Casque sans fil Noir (ElectroPlus)
-INSERT INTO products (store_id, title, url, image, category) VALUES (@s_electroplus, 'Sony WH-1000XM5 Casque sans fil Noir', 'http://localhost:5173/demo/electroplus/sony-wh-1000xm5-noir.html', NULL, 'Audio');
+INSERT INTO products (store_id, title, url, image, category) VALUES (@s_electroplus, 'Sony WH-1000XM5 Casque sans fil Noir', 'http://localhost:5173/demo/electroplus/sony-wh-1000xm5-noir.html', 'http://localhost:5173/demo/img/sony.svg', 'Audio');
 SET @p_ep_sony := LAST_INSERT_ID();
 INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_user, @p_ep_sony, NULL, UTC_TIMESTAMP() - INTERVAL 126821 MINUTE);
 INSERT INTO price_snapshots (product_id, price, currency, in_stock, collected_at) VALUES
@@ -109,7 +110,7 @@ INSERT INTO events (product_id, type, old_value, new_value, occurred_at) VALUES 
 SET @e17 := LAST_INSERT_ID();
 
 -- Casque sans fil Sony WH-1000XM5 - noir (Numériko)
-INSERT INTO products (store_id, title, url, image, category) VALUES (@s_numeriko, 'Casque sans fil Sony WH-1000XM5 - noir', 'http://localhost:5173/demo/numeriko/casque-sans-fil-sony-wh-1000xm5.html', NULL, 'Audio');
+INSERT INTO products (store_id, title, url, image, category) VALUES (@s_numeriko, 'Casque sans fil Sony WH-1000XM5 - noir', 'http://localhost:5173/demo/numeriko/casque-sans-fil-sony-wh-1000xm5.html', 'http://localhost:5173/demo/img/sony.svg', 'Audio');
 SET @p_nk_sony := LAST_INSERT_ID();
 INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_user, @p_nk_sony, NULL, UTC_TIMESTAMP() - INTERVAL 122499 MINUTE);
 INSERT INTO price_snapshots (product_id, price, currency, in_stock, collected_at) VALUES
@@ -133,7 +134,7 @@ INSERT INTO events (product_id, type, old_value, new_value, occurred_at) VALUES 
 SET @e23 := LAST_INSERT_ID();
 
 -- Apple iPhone 15 128 Go Noir (TechMarket)
-INSERT INTO products (store_id, title, url, image, category) VALUES (@s_techmarket, 'Apple iPhone 15 128 Go Noir', 'http://localhost:5173/demo/techmarket/apple-iphone-15-128-go-noir.html', NULL, 'Smartphones');
+INSERT INTO products (store_id, title, url, image, category) VALUES (@s_techmarket, 'Apple iPhone 15 128 Go Noir', 'http://localhost:5173/demo/techmarket/apple-iphone-15-128-go-noir.html', 'http://localhost:5173/demo/img/iphone.svg', 'Smartphones');
 SET @p_tm_iphone := LAST_INSERT_ID();
 INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_user, @p_tm_iphone, NULL, UTC_TIMESTAMP() - INTERVAL 128348 MINUTE);
 INSERT INTO price_snapshots (product_id, price, currency, in_stock, collected_at) VALUES
@@ -151,7 +152,7 @@ INSERT INTO events (product_id, type, old_value, new_value, occurred_at) VALUES 
 SET @e27 := LAST_INSERT_ID();
 
 -- iPhone 15 128 Go - Noir - Apple (ElectroPlus)
-INSERT INTO products (store_id, title, url, image, category) VALUES (@s_electroplus, 'iPhone 15 128 Go - Noir - Apple', 'http://localhost:5173/demo/electroplus/iphone-15-128-go-noir.html', NULL, 'Smartphones');
+INSERT INTO products (store_id, title, url, image, category) VALUES (@s_electroplus, 'iPhone 15 128 Go - Noir - Apple', 'http://localhost:5173/demo/electroplus/iphone-15-128-go-noir.html', 'http://localhost:5173/demo/img/iphone.svg', 'Smartphones');
 SET @p_ep_iphone := LAST_INSERT_ID();
 INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_user, @p_ep_iphone, NULL, UTC_TIMESTAMP() - INTERVAL 125479 MINUTE);
 INSERT INTO price_snapshots (product_id, price, currency, in_stock, collected_at) VALUES
@@ -172,7 +173,7 @@ INSERT INTO events (product_id, type, old_value, new_value, occurred_at) VALUES 
 SET @e32 := LAST_INSERT_ID();
 
 -- Apple iPhone 15 256 Go Noir (Numériko)
-INSERT INTO products (store_id, title, url, image, category) VALUES (@s_numeriko, 'Apple iPhone 15 256 Go Noir', 'http://localhost:5173/demo/numeriko/apple-iphone-15-256-go-noir.html', NULL, 'Smartphones');
+INSERT INTO products (store_id, title, url, image, category) VALUES (@s_numeriko, 'Apple iPhone 15 256 Go Noir', 'http://localhost:5173/demo/numeriko/apple-iphone-15-256-go-noir.html', 'http://localhost:5173/demo/img/iphone.svg', 'Smartphones');
 SET @p_nk_iphone256 := LAST_INSERT_ID();
 INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_user, @p_nk_iphone256, NULL, UTC_TIMESTAMP() - INTERVAL 124063 MINUTE);
 INSERT INTO price_snapshots (product_id, price, currency, in_stock, collected_at) VALUES
@@ -190,7 +191,7 @@ INSERT INTO events (product_id, type, old_value, new_value, occurred_at) VALUES 
 SET @e36 := LAST_INSERT_ID();
 
 -- Samsung Galaxy Tab S9 FE 128 Go Wi-Fi Gris (TechMarket)
-INSERT INTO products (store_id, title, url, image, category) VALUES (@s_techmarket, 'Samsung Galaxy Tab S9 FE 128 Go Wi-Fi Gris', 'http://localhost:5173/demo/techmarket/samsung-galaxy-tab-s9-fe-128-go.html', NULL, 'Tablettes');
+INSERT INTO products (store_id, title, url, image, category) VALUES (@s_techmarket, 'Samsung Galaxy Tab S9 FE 128 Go Wi-Fi Gris', 'http://localhost:5173/demo/techmarket/samsung-galaxy-tab-s9-fe-128-go.html', 'http://localhost:5173/demo/img/tablette.svg', 'Tablettes');
 SET @p_tm_tab := LAST_INSERT_ID();
 INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_user, @p_tm_tab, NULL, UTC_TIMESTAMP() - INTERVAL 128459 MINUTE);
 INSERT INTO price_snapshots (product_id, price, currency, in_stock, collected_at) VALUES
@@ -214,7 +215,7 @@ INSERT INTO events (product_id, type, old_value, new_value, occurred_at) VALUES 
 SET @e42 := LAST_INSERT_ID();
 
 -- Tablette Samsung Galaxy Tab S9 FE Wi-Fi 128 Go Gris (ElectroPlus)
-INSERT INTO products (store_id, title, url, image, category) VALUES (@s_electroplus, 'Tablette Samsung Galaxy Tab S9 FE Wi-Fi 128 Go Gris', 'http://localhost:5173/demo/electroplus/tablette-samsung-galaxy-tab-s9-fe.html', NULL, 'Tablettes');
+INSERT INTO products (store_id, title, url, image, category) VALUES (@s_electroplus, 'Tablette Samsung Galaxy Tab S9 FE Wi-Fi 128 Go Gris', 'http://localhost:5173/demo/electroplus/tablette-samsung-galaxy-tab-s9-fe.html', 'http://localhost:5173/demo/img/tablette.svg', 'Tablettes');
 SET @p_ep_tab := LAST_INSERT_ID();
 INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_user, @p_ep_tab, NULL, UTC_TIMESTAMP() - INTERVAL 121231 MINUTE);
 INSERT INTO price_snapshots (product_id, price, currency, in_stock, collected_at) VALUES
@@ -235,7 +236,7 @@ INSERT INTO events (product_id, type, old_value, new_value, occurred_at) VALUES 
 SET @e47 := LAST_INSERT_ID();
 
 -- Console Nintendo Switch OLED Blanche (TechMarket)
-INSERT INTO products (store_id, title, url, image, category) VALUES (@s_techmarket, 'Console Nintendo Switch OLED Blanche', 'http://localhost:5173/demo/techmarket/console-nintendo-switch-oled.html', NULL, 'Consoles');
+INSERT INTO products (store_id, title, url, image, category) VALUES (@s_techmarket, 'Console Nintendo Switch OLED Blanche', 'http://localhost:5173/demo/techmarket/console-nintendo-switch-oled.html', 'http://localhost:5173/demo/img/console.svg', 'Consoles');
 SET @p_tm_switch := LAST_INSERT_ID();
 INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_user, @p_tm_switch, NULL, UTC_TIMESTAMP() - INTERVAL 128173 MINUTE);
 INSERT INTO price_snapshots (product_id, price, currency, in_stock, collected_at) VALUES
@@ -255,7 +256,7 @@ INSERT INTO events (product_id, type, old_value, new_value, occurred_at) VALUES 
 SET @e52 := LAST_INSERT_ID();
 
 -- Nintendo Switch modèle OLED - Blanche (ElectroPlus)
-INSERT INTO products (store_id, title, url, image, category) VALUES (@s_electroplus, 'Nintendo Switch modèle OLED - Blanche', 'http://localhost:5173/demo/electroplus/nintendo-switch-oled-blanche.html', NULL, 'Consoles');
+INSERT INTO products (store_id, title, url, image, category) VALUES (@s_electroplus, 'Nintendo Switch modèle OLED - Blanche', 'http://localhost:5173/demo/electroplus/nintendo-switch-oled-blanche.html', 'http://localhost:5173/demo/img/console.svg', 'Consoles');
 SET @p_ep_switch := LAST_INSERT_ID();
 INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_user, @p_ep_switch, NULL, UTC_TIMESTAMP() - INTERVAL 119852 MINUTE);
 INSERT INTO price_snapshots (product_id, price, currency, in_stock, collected_at) VALUES
@@ -270,7 +271,7 @@ INSERT INTO events (product_id, type, old_value, new_value, occurred_at) VALUES 
 SET @e55 := LAST_INSERT_ID();
 
 -- Console Nintendo Switch OLED (blanche) (Numériko)
-INSERT INTO products (store_id, title, url, image, category) VALUES (@s_numeriko, 'Console Nintendo Switch OLED (blanche)', 'http://localhost:5173/demo/numeriko/console-switch-oled-blanche.html', NULL, 'Consoles');
+INSERT INTO products (store_id, title, url, image, category) VALUES (@s_numeriko, 'Console Nintendo Switch OLED (blanche)', 'http://localhost:5173/demo/numeriko/console-switch-oled-blanche.html', 'http://localhost:5173/demo/img/console.svg', 'Consoles');
 SET @p_nk_switch := LAST_INSERT_ID();
 INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_user, @p_nk_switch, NULL, UTC_TIMESTAMP() - INTERVAL 115530 MINUTE);
 INSERT INTO price_snapshots (product_id, price, currency, in_stock, collected_at) VALUES
@@ -285,7 +286,7 @@ INSERT INTO events (product_id, type, old_value, new_value, occurred_at) VALUES 
 SET @e58 := LAST_INSERT_ID();
 
 -- Aspirateur balai Dyson V15 Detect Absolute (TechMarket)
-INSERT INTO products (store_id, title, url, image, category) VALUES (@s_techmarket, 'Aspirateur balai Dyson V15 Detect Absolute', 'http://localhost:5173/demo/techmarket/dyson-v15-detect-absolute.html', NULL, 'Électroménager');
+INSERT INTO products (store_id, title, url, image, category) VALUES (@s_techmarket, 'Aspirateur balai Dyson V15 Detect Absolute', 'http://localhost:5173/demo/techmarket/dyson-v15-detect-absolute.html', 'http://localhost:5173/demo/img/dyson.svg', 'Électroménager');
 SET @p_tm_dyson := LAST_INSERT_ID();
 INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_user, @p_tm_dyson, NULL, UTC_TIMESTAMP() - INTERVAL 128284 MINUTE);
 INSERT INTO price_snapshots (product_id, price, currency, in_stock, collected_at) VALUES
@@ -320,7 +321,7 @@ INSERT INTO events (product_id, type, old_value, new_value, occurred_at) VALUES 
 SET @e68 := LAST_INSERT_ID();
 
 -- Dyson V15 Detect Absolute - Aspirateur balai sans fil (ElectroPlus)
-INSERT INTO products (store_id, title, url, image, category) VALUES (@s_electroplus, 'Dyson V15 Detect Absolute - Aspirateur balai sans fil', 'http://localhost:5173/demo/electroplus/dyson-v15-detect.html', NULL, 'Électroménager');
+INSERT INTO products (store_id, title, url, image, category) VALUES (@s_electroplus, 'Dyson V15 Detect Absolute - Aspirateur balai sans fil', 'http://localhost:5173/demo/electroplus/dyson-v15-detect.html', 'http://localhost:5173/demo/img/dyson.svg', 'Électroménager');
 SET @p_ep_dyson := LAST_INSERT_ID();
 INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_user, @p_ep_dyson, NULL, UTC_TIMESTAMP() - INTERVAL 118150 MINUTE);
 INSERT INTO price_snapshots (product_id, price, currency, in_stock, collected_at) VALUES
@@ -341,7 +342,7 @@ INSERT INTO events (product_id, type, old_value, new_value, occurred_at) VALUES 
 SET @e73 := LAST_INSERT_ID();
 
 -- Souris Logitech MX Master 3S Graphite (TechMarket)
-INSERT INTO products (store_id, title, url, image, category) VALUES (@s_techmarket, 'Souris Logitech MX Master 3S Graphite', 'http://localhost:5173/demo/techmarket/souris-logitech-mx-master-3s.html', NULL, 'Accessoires');
+INSERT INTO products (store_id, title, url, image, category) VALUES (@s_techmarket, 'Souris Logitech MX Master 3S Graphite', 'http://localhost:5173/demo/techmarket/souris-logitech-mx-master-3s.html', 'http://localhost:5173/demo/img/souris.svg', 'Accessoires');
 SET @p_tm_mx := LAST_INSERT_ID();
 INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_user, @p_tm_mx, NULL, UTC_TIMESTAMP() - INTERVAL 128358 MINUTE);
 INSERT INTO price_snapshots (product_id, price, currency, in_stock, collected_at) VALUES
@@ -359,7 +360,7 @@ INSERT INTO events (product_id, type, old_value, new_value, occurred_at) VALUES 
 SET @e77 := LAST_INSERT_ID();
 
 -- Logitech MX Master 3S souris sans fil - Graphite (Numériko)
-INSERT INTO products (store_id, title, url, image, category) VALUES (@s_numeriko, 'Logitech MX Master 3S souris sans fil - Graphite', 'http://localhost:5173/demo/numeriko/logitech-mx-master-3s.html', NULL, 'Accessoires');
+INSERT INTO products (store_id, title, url, image, category) VALUES (@s_numeriko, 'Logitech MX Master 3S souris sans fil - Graphite', 'http://localhost:5173/demo/numeriko/logitech-mx-master-3s.html', 'http://localhost:5173/demo/img/souris.svg', 'Accessoires');
 SET @p_nk_mx := LAST_INSERT_ID();
 INSERT INTO watchlists (user_id, product_id, store_id, added_at) VALUES (@demo_user, @p_nk_mx, NULL, UTC_TIMESTAMP() - INTERVAL 116771 MINUTE);
 INSERT INTO price_snapshots (product_id, price, currency, in_stock, collected_at) VALUES

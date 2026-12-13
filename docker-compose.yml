@@ -60,6 +60,10 @@ services:
       PYTHON_SERVICE_URL: http://engine:8000
       SCHEDULER_INTERVAL_MS: ${SCHEDULER_INTERVAL_MS:-3600000}
       CORS_ALLOWED_ORIGINS: http://localhost:${DASHBOARD_PORT:-5173}
+      # Lien « Voir dans SpyLens » des emails d'alerte
+      DASHBOARD_URL: http://localhost:${DASHBOARD_PORT:-5173}
+      # Mode démonstration : simuler un changement de prix chez les boutiques fictives (false pour le couper)
+      SPYLENS_DEMO: ${SPYLENS_DEMO:-true}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}

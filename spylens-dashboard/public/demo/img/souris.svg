@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600"><defs>
+<radialGradient id="fond" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e8ecf2"/></radialGradient>
+
+<linearGradient id="corps" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b7280"/><stop offset="1" stop-color="#1f2937"/></linearGradient>
+<linearGradient id="reflet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".25"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="600" height="600" fill="url(#fond)"/>
+<ellipse cx="300" cy="530" rx="170" ry="20" fill="#0f172a" opacity=".10"/>
+<path d="M300 78 C396 78 438 168 438 270 C438 400 384 502 296 502 C206 502 162 420 162 318 C162 196 196 78 300 78 Z" fill="url(#corps)"/>
+<path d="M300 78 C396 78 438 168 438 270 L300 250 Z" fill="#ffffff" opacity=".05"/>
+<path d="M300 92 L300 248" stroke="#111827" stroke-width="4"/>
+<path d="M176 240 C230 262 370 262 426 236" fill="none" stroke="#111827" stroke-width="3" opacity=".6"/>
+<rect x="286" y="128" width="28" height="66" rx="14" fill="#9ca3af"/>
+<path d="M290 140 H310 M290 152 H310 M290 164 H310 M290 176 H310" stroke="#4b5563" stroke-width="3"/>
+<rect x="166" y="300" width="20" height="44" rx="8" fill="#374151"/>
+<rect x="168" y="352" width="20" height="44" rx="8" fill="#374151"/>
+<path d="M210 120 C250 96 300 92 330 96 C280 104 240 128 220 170 Z" fill="url(#reflet)"/>
+<circle cx="300" cy="430" r="6" fill="#9ca3af"/></svg>

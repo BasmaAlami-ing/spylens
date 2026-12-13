@@ -7,6 +7,7 @@ import { formatDateTime, formatPrice, plural } from "../format";
 import { navigate, routeHref } from "../route";
 import ProductSelect, { EmptyFollowed, useFollowedProducts } from "../components/ProductSelect";
 import ExportButton from "../components/ExportButton";
+import DemoPricePanel from "../components/DemoPricePanel";
 
 // ---------------------------------------------------------------------------
 // US27 — Courbe de prix par produit : période 7/30/90 j, baisses marquées
@@ -21,6 +22,7 @@ interface PriceChart {
   title: string;
   storeDomain: string;
   url: string;
+  image: string | null;
   currency: string | null;
   days: number;
   from: string;
@@ -46,6 +48,7 @@ export default function PriceChartPage({ token, params, onUnauthorized }: Props)
   const [chart, setChart] = useState<PriceChart | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [reload, setReload] = useState(0);   // incrémenté après un changement simulé (mode démo)
 
   const days = PERIODS.includes(Number(params.get("days"))) ? Number(params.get("days")) : 30;
   const productId = Number(params.get("product")) || products?.[0]?.productId || null;
@@ -66,7 +69,7 @@ export default function PriceChartPage({ token, params, onUnauthorized }: Props)
       })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [productId, days, token, onUnauthorized]);
+  }, [productId, days, token, onUnauthorized, reload]);
 
   const data = useMemo(
     () => (chart?.points ?? []).map((p) => ({ t: new Date(p.date).getTime(), price: p.price, kind: p.kind })),
@@ -130,8 +133,9 @@ export default function PriceChartPage({ token, params, onUnauthorized }: Props)
 
           <section className="card chart-card" aria-busy={loading}>
             <div className="chart-card__head">
-              <h2 className="card__title">
-                {chart.title} <span className="muted">· {chart.storeDomain}</span>
+              <h2 className="card__title chart-card__title">
+                {chart.image && <img className="chart-card__img" src={chart.image} alt="" />}
+                <span>{chart.title} <span className="muted">· {chart.storeDomain}</span></span>
               </h2>
               <span className="chart-card__links">
                 {chart.drops.length > 0 && (
@@ -180,6 +184,10 @@ export default function PriceChartPage({ token, params, onUnauthorized }: Props)
               </div>
             )}
           </section>
+
+          <DemoPricePanel token={token} productId={chart.productId} storeDomain={chart.storeDomain}
+                          currentPrice={chart.stats?.current ?? null} currency={cur}
+                          onChanged={() => setReload((n) => n + 1)} onUnauthorized={onUnauthorized} />
 
           <section className="card">
             <h2 className="card__title">Baisses détectées ({chart.drops.length})</h2>

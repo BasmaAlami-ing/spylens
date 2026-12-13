@@ -10,6 +10,7 @@ public record PriceChartDto(
         @Schema(example = "Chaise Scandinave Oak")               String title,
         @Schema(example = "deco-shop.com")                       String storeDomain,
         @Schema(example = "https://deco-shop.com/p/chaise")      String url,
+        @Schema(description = "Image du produit, null si aucune", example = "https://deco-shop.com/img/chaise.jpg") String image,
         @Schema(example = "EUR")                                 String currency,
         @Schema(example = "30")                                  int    days,
         @Schema(description = "Début de la période", example = "2026-11-12T21:00:00Z") String from,
