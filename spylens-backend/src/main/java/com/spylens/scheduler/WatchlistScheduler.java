@@ -68,26 +68,34 @@ public class WatchlistScheduler {
                 .forEach(this::scanProduct);
     }
 
-    private void scanProduct(Product product) {
+    /**
+     * Relit la page du produit et enregistre un relevé si le prix ou le stock a changé.
+     * Appelé toutes les heures, et au clic sur « Suivre » pour obtenir le premier prix tout de suite.
+     *
+     * @return {@code true} si la page a pu être lue (prix trouvé), {@code false} sinon
+     */
+    public boolean scanProduct(Product product) {
         try {
             ExtractionResponse resp = extractionClient.extractProduct(product.getUrl());
 
-            if (resp.price() == null) {
+            if (resp == null || resp.price() == null) {
                 log.warn("Planificateur : prix null pour {}", product.getUrl());
-                return;
+                return false;
             }
 
             BigDecimal price    = BigDecimal.valueOf(resp.price());
             String     currency = resp.currency();
-            Boolean    inStock  = resp.inStock();
+            Boolean    inStock  = resp.inStock();   // null : le site n'indique pas le stock (souvent Shopify)
 
             // Enregistrer seulement si différent du dernier relevé
             Optional<PriceSnapshot> last =
                     snapshotRepo.findTopByProductIdOrderByCollectedAtDesc(product.getId());
 
+            // Un stock inconnu (null) ne compte pas comme un changement : sinon chaque relecture
+            // d'un site qui ne l'indique pas créerait un relevé. (Avant : NullPointerException.)
             boolean changed = last.isEmpty()
                     || last.get().getPrice().compareTo(price) != 0
-                    || !Boolean.valueOf(inStock).equals(last.get().getInStock());
+                    || (inStock != null && !inStock.equals(last.get().getInStock()));
 
             PriceSnapshot previous = last.orElse(null);
             PriceSnapshot current  = new PriceSnapshot(product, price, currency, inStock);
@@ -100,6 +108,7 @@ public class WatchlistScheduler {
             } else {
                 log.debug("Planificateur : pas de changement pour « {} »", product.getTitle());
             }
+            return true;
 
         } catch (ExtractionException ex) {
             log.error("Planificateur : échec extraction pour {} — {}",
@@ -108,5 +117,6 @@ public class WatchlistScheduler {
             log.error("Planificateur : erreur inattendue pour {} — {}",
                     product.getUrl(), ex.getMessage());
         }
+        return false;
     }
 }

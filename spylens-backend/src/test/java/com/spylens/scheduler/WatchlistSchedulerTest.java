@@ -122,4 +122,31 @@ class WatchlistSchedulerTest {
         assertThat(snapshotRepo.findByProductIdOrderByCollectedAtDesc(product2.getId())).hasSize(1);
         assertThat(snapshotRepo.findByProductIdOrderByCollectedAtDesc(product.getId())).isEmpty();
     }
+
+    // ── Stock inconnu (Shopify) : avant, NullPointerException et aucun relevé ──
+    @Test
+    void unknown_stock_is_recorded_and_not_counted_as_a_change() {
+        ExtractionResponse noStock = new ExtractionResponse(
+                product.getUrl(), "Air Run", 59.9, "EUR",
+                null, null, null, null, List.of(), "shopify", "2026-01-01T00:00:00Z");
+        when(extractionClient.extractProduct(anyString())).thenReturn(noStock);
+
+        assertThat(scheduler.scanProduct(product)).isTrue();   // premier relevé, stock inconnu
+        assertThat(scheduler.scanProduct(product)).isTrue();   // même prix, stock toujours inconnu
+
+        List<PriceSnapshot> snaps = snapshotRepo.findByProductIdOrderByCollectedAtDesc(product.getId());
+        assertThat(snaps).hasSize(1);
+        assertThat(snaps.get(0).getPrice().doubleValue()).isEqualTo(59.9);
+        assertThat(snaps.get(0).getInStock()).isNull();
+    }
+
+    @Test
+    void scan_reports_unreadable_pages() {
+        when(extractionClient.extractProduct(anyString())).thenThrow(new ExtractionException("Bloqué", 403));
+        assertThat(scheduler.scanProduct(product)).isFalse();
+
+        reset(extractionClient);   // le service Python ne répond rien
+        assertThat(scheduler.scanProduct(product)).isFalse();
+        assertThat(snapshotRepo.findByProductIdOrderByCollectedAtDesc(product.getId())).isEmpty();
+    }
 }

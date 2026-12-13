@@ -5,5 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 public record FollowProductRequest(
         @NotBlank String url,
         String title,
-        String image
+        String image,
+        Double price,
+        String currency,
+        Boolean inStock
 ) {}

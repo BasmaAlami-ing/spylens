@@ -203,6 +203,9 @@ export default function App() {
           url: product.url,
           title: product.title,
           image: product.image,
+          price: product.price,
+          currency: product.currency,
+          inStock: product.in_stock,
         }),
       });
       if (res.ok) {

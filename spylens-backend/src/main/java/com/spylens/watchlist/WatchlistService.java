@@ -3,33 +3,51 @@ package com.spylens.watchlist;
 import com.spylens.auth.User;
 import com.spylens.auth.UserRepository;
 import com.spylens.config.BadRequestException;
+import com.spylens.entity.PriceSnapshot;
 import com.spylens.entity.Product;
 import com.spylens.entity.Store;
 import com.spylens.entity.Watchlist;
+import com.spylens.repository.PriceSnapshotRepository;
 import com.spylens.repository.ProductRepository;
 import com.spylens.repository.StoreRepository;
 import com.spylens.repository.WatchlistRepository;
+import com.spylens.scheduler.ChangeDetector;
+import com.spylens.scheduler.WatchlistScheduler;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 public class WatchlistService {
 
-    private final WatchlistRepository watchlistRepo;
-    private final ProductRepository   productRepo;
-    private final StoreRepository     storeRepo;
-    private final UserRepository      userRepo;
+    private final WatchlistRepository     watchlistRepo;
+    private final ProductRepository       productRepo;
+    private final StoreRepository         storeRepo;
+    private final UserRepository          userRepo;
+    private final PriceSnapshotRepository snapshotRepo;
+    private final WatchlistScheduler      scheduler;
+    private final ChangeDetector          changeDetector;
 
     public WatchlistService(WatchlistRepository watchlistRepo,
                             ProductRepository productRepo,
                             StoreRepository storeRepo,
-                            UserRepository userRepo) {
-        this.watchlistRepo = watchlistRepo;
-        this.productRepo   = productRepo;
-        this.storeRepo     = storeRepo;
-        this.userRepo      = userRepo;
+                            UserRepository userRepo,
+                            PriceSnapshotRepository snapshotRepo,
+                            WatchlistScheduler scheduler,
+                            ChangeDetector changeDetector) {
+        this.watchlistRepo  = watchlistRepo;
+        this.productRepo    = productRepo;
+        this.storeRepo      = storeRepo;
+        this.userRepo       = userRepo;
+        this.snapshotRepo   = snapshotRepo;
+        this.scheduler      = scheduler;
+        this.changeDetector = changeDetector;
     }
 
     // ── Suivre un produit par URL ─────────────────────────────────────────
@@ -61,6 +79,12 @@ public class WatchlistService {
             watchlistRepo.save(new Watchlist(user, store));
         }
 
+        // Premier prix tout de suite, sans attendre la relecture automatique (toutes les heures).
+        // Aussi pour un produit déjà suivi qui n'a encore aucun relevé.
+        if (snapshotRepo.findTopByProductIdOrderByCollectedAtDesc(product.getId()).isEmpty()) {
+            recordFirstReading(product, req);
+        }
+
         // Vérifier si déjà suivi — pas de doublon
         if (watchlistRepo.existsByUserIdAndProductId(user.getId(), product.getId())) {
             return new WatchlistResponse(product.getId(), product.getTitle(), true, "Produit déjà suivi");
@@ -68,6 +92,25 @@ public class WatchlistService {
 
         watchlistRepo.save(new Watchlist(user, product));
         return new WatchlistResponse(product.getId(), product.getTitle(), false, "Produit ajouté à la surveillance");
+    }
+
+    /**
+     * Premier relevé d'un produit. D'abord la lecture par le serveur : c'est la même source que la
+     * relecture horaire, donc les relevés suivants restent comparables. Si le site bloque le serveur
+     * (Amazon, Fnac…), on garde le prix lu par l'extension dans le navigateur.
+     * Dans les deux cas, l'événement « nouveau produit » est créé (ChangeDetector).
+     */
+    private void recordFirstReading(Product product, FollowProductRequest req) {
+        if (scheduler.scanProduct(product)) return;
+
+        Double price = req.price();
+        if (price == null || !Double.isFinite(price) || price < 0 || price >= PRICE_MAX) return;
+        PriceSnapshot saved = snapshotRepo.save(new PriceSnapshot(
+                product,
+                BigDecimal.valueOf(price).setScale(2, RoundingMode.HALF_UP),
+                currencyCode(req.currency()),
+                req.inStock()));
+        changeDetector.detect(product, null, saved);
     }
 
     // ── Liste des produits suivis par l'utilisateur ───────────────────────
@@ -102,9 +145,12 @@ public class WatchlistService {
 
     // ── Helper ────────────────────────────────────────────────────────────
 
-    /** Colonnes products.title (255) et products.url / image (2048). */
-    static final int TITLE_MAX = 255;
-    static final int URL_MAX   = 2048;
+    /** Colonnes products.title (255), products.url / image (2048), stores.domain (255). */
+    static final int TITLE_MAX  = 255;
+    static final int URL_MAX    = 2048;
+    static final int DOMAIN_MAX = 255;
+    /** price_snapshots.price : DECIMAL(12, 2). */
+    static final double PRICE_MAX = 1e10;
 
     /** Titre lu sur la page (ou l'adresse à défaut), raccourci pour tenir dans la colonne. */
     static String productTitle(FollowProductRequest req) {
@@ -112,12 +158,25 @@ public class WatchlistService {
         return title.length() <= TITLE_MAX ? title : title.substring(0, TITLE_MAX - 1).stripTrailing() + "…";
     }
 
-    private String extractDomain(String url) {
-        try {
-            String host = new java.net.URI(url).getHost();
-            return host != null && host.startsWith("www.") ? host.substring(4) : host;
-        } catch (Exception e) {
-            return url;
-        }
+    /** Code devise sur 3 lettres (« EUR »), sinon null. */
+    static String currencyCode(String currency) {
+        if (currency == null) return null;
+        String c = currency.strip();
+        return c.matches("[A-Za-z]{3}") ? c.toUpperCase(Locale.ROOT) : null;
+    }
+
+    /** schéma://[utilisateur@]hôte… : l'hôte seul, sans dépendre du reste de l'adresse. */
+    private static final Pattern HOST = Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*://(?:[^@/?#]*@)?([^/?#:]+)");
+
+    /**
+     * Domaine de la boutique (« fnac.com »). Lu avec une expression régulière plutôt que java.net.URI :
+     * URI refuse les adresses qui contiennent des caractères comme « | » (Fnac), et l'ancien code
+     * enregistrait alors l'adresse complète comme nom de boutique.
+     */
+    static String extractDomain(String url) {
+        Matcher m = HOST.matcher(url.strip());
+        String host = m.find() ? m.group(1).toLowerCase(Locale.ROOT) : url.strip();
+        if (host.startsWith("www.")) host = host.substring(4);
+        return host.length() <= DOMAIN_MAX ? host : host.substring(0, DOMAIN_MAX);
     }
 }

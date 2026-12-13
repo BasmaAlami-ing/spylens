@@ -1,10 +1,20 @@
 package com.spylens.watchlist;
 
+import com.spylens.extraction.ExtractionClient;
+import com.spylens.extraction.ExtractionException;
+import com.spylens.extraction.ExtractionResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -17,6 +27,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class WatchlistControllerTest {
 
     @Autowired MockMvc mockMvc;
+
+    // « Suivre » lit la page tout de suite : pas d'appel réel au service Python dans les tests
+    @MockBean ExtractionClient extractionClient;
 
     private static final String REGISTER = "/auth/register";
     private static final String LOGIN    = "/auth/login";
@@ -131,6 +144,81 @@ class WatchlistControllerTest {
                         .content("{\"url\":\"https://shop.com/" + "u".repeat(2100) + "\",\"title\":\"Trop long\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("trop longue")));
+    }
+
+    // ── Premier prix enregistré au clic sur « Suivre » ─────────────────────
+    private long followAndGetId(String token, String json) throws Exception {
+        String resp = mockMvc.perform(post(WATCH).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().is2xxSuccessful())
+                .andReturn().getResponse().getContentAsString();
+        return com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+                .readTree(resp).get("productId").asLong();
+    }
+
+    @Test
+    void first_price_comes_from_the_server_reading_when_the_page_is_readable() throws Exception {
+        String token = register("watch-first-server@example.com");
+        String url = "https://cafe.example/products/aeropress";
+        when(extractionClient.extractProduct(eq(url))).thenReturn(new ExtractionResponse(
+                url, "Aeropress Clear", 54.0, "EUR", null, null, null, null, List.of(), "shopify", "2026-01-01T00:00:00Z"));
+
+        long id = followAndGetId(token, "{\"url\":\"" + url + "\",\"title\":\"Aeropress Clear\","
+                + "\"price\":55.0,\"currency\":\"EUR\",\"inStock\":true}");
+
+        // Même source que la relecture horaire : le prix lu par le serveur, pas celui du navigateur
+        mockMvc.perform(get("/products/" + id + "/prices"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].price").value(54.0));
+        mockMvc.perform(get("/products/" + id + "/events"))
+                .andExpect(jsonPath("$[0].type").value("NEW_PRODUCT"));
+    }
+
+    @Test
+    void first_price_comes_from_the_extension_when_the_server_is_blocked() throws Exception {
+        String token = register("watch-first-browser@example.com");
+        String url = "https://grand-site.example/produit/42";
+        when(extractionClient.extractProduct(anyString())).thenThrow(new ExtractionException("HTTP 403", 403));
+
+        long id = followAndGetId(token, "{\"url\":\"" + url + "\",\"title\":\"Chargeur\","
+                + "\"price\":17.99,\"currency\":\"eur\",\"inStock\":true}");
+
+        mockMvc.perform(get("/products/" + id + "/prices"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].price").value(17.99))
+                .andExpect(jsonPath("$[0].currency").value("EUR"))
+                .andExpect(jsonPath("$[0].inStock").value(true));
+        mockMvc.perform(get("/products/" + id + "/events"))
+                .andExpect(jsonPath("$[0].type").value("NEW_PRODUCT"));
+    }
+
+    @Test
+    void following_again_records_the_missing_first_price() throws Exception {
+        String token = register("watch-first-again@example.com");
+        String url = "https://shop.example/products/sans-prix";
+        // Suivi sans prix (ancienne extension, page illisible) : aucun relevé
+        long id = followAndGetId(token, "{\"url\":\"" + url + "\",\"title\":\"Sans prix\"}");
+        mockMvc.perform(get("/products/" + id + "/prices")).andExpect(jsonPath("$").isEmpty());
+
+        // Nouveau clic sur « Suivre » avec le prix : le premier relevé est enregistré
+        followAndGetId(token, "{\"url\":\"" + url + "\",\"title\":\"Sans prix\",\"price\":12.5,\"currency\":\"EUR\"}");
+        mockMvc.perform(get("/products/" + id + "/prices"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].price").value(12.5));
+    }
+
+    @Test
+    void invalid_prices_from_the_extension_are_ignored() throws Exception {
+        String token = register("watch-first-invalid@example.com");
+        long id = followAndGetId(token, "{\"url\":\"https://shop.example/products/negatif\",\"title\":\"X\","
+                + "\"price\":-5,\"currency\":\"euros\"}");
+        mockMvc.perform(get("/products/" + id + "/prices")).andExpect(jsonPath("$").isEmpty());
+
+        long id2 = followAndGetId(token, "{\"url\":\"https://shop.example/products/devise\",\"title\":\"Y\","
+                + "\"price\":9.99,\"currency\":\"euros\"}");
+        mockMvc.perform(get("/products/" + id2 + "/prices"))
+                .andExpect(jsonPath("$[0].price").value(9.99))
+                .andExpect(jsonPath("$[0].currency").value(org.hamcrest.Matchers.nullValue()));
     }
 
     @Test
