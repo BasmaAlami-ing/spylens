@@ -64,6 +64,18 @@ class TestEmailControllerTest {
     }
 
     @Test
+    void refused_gmail_password_is_explained() throws Exception {
+        String token = token("test-mail-auth@example.com");
+        doThrow(new org.springframework.mail.MailAuthenticationException("535-5.7.8 Username and Password not accepted"))
+                .when(mailSender).send(any(MimeMessage.class));
+
+        mockMvc.perform(post("/alerts/test-email").header("Authorization", "Bearer " + token))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("mot de passe d'application")))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("apppasswords")));
+    }
+
+    @Test
     void requires_authentication() throws Exception {
         mockMvc.perform(post("/alerts/test-email")).andExpect(status().isUnauthorized());
     }

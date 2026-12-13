@@ -47,7 +47,8 @@ public class MailDelivery {
         try {
             deliver(email);
         } catch (Exception e) {
-            log.error("Échec envoi email à {} ({}) : {}", email.to(), email.subject(), e.getMessage());
+            log.error("Échec envoi email à {} ({}) : {} — {}", email.to(), email.subject(),
+                    MailErrors.root(e).getMessage(), MailErrors.explain(e));
         }
     }
 }

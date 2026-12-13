@@ -3,6 +3,7 @@ package com.spylens.alert;
 import com.spylens.auth.MessageResponse;
 import com.spylens.entity.ProductEvent;
 import com.spylens.notification.EmailNotifier;
+import com.spylens.notification.MailErrors;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -56,13 +57,12 @@ public class AlertController {
             return ResponseEntity.ok(new MessageResponse("Email de test envoyé à " + user.getUsername()
                     + ". Vérifiez votre boîte de réception (et le dossier Spam)."));
         } catch (Exception e) {
-            Throwable root = e;
-            while (root.getCause() != null && root.getCause() != root) root = root.getCause();
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(new MessageResponse(
-                    "L'envoi a échoué : " + root.getMessage()
-                    + ". Vérifiez MAIL_USERNAME et MAIL_PASSWORD (mot de passe d'application Gmail) dans .env."));
+            log.warn("Email de test pour {} : échec — {}", user.getUsername(), MailErrors.root(e).getMessage());
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(new MessageResponse(MailErrors.explain(e)));
         }
     }
+
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AlertController.class);
 
     @GetMapping("/history")
     @Operation(summary = "Historique des alertes déclenchées (plus récentes en premier)",
