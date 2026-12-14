@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,6 +25,8 @@ import java.util.Map;
  */
 @Service
 public class DashboardService {
+
+    private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
 
     private final UserRepository         userRepo;
     private final WatchlistRepository    watchlistRepo;
@@ -58,11 +62,26 @@ public class DashboardService {
                 .recentForUser(user.getId(), since, PageRequest.of(0, 10)).stream()
                 .map(e -> new DashboardSummaryDto.RecentChange(
                         e.getProduct().getId(), e.getProduct().getTitle(), e.getProduct().getStore().getDomain(),
+                        e.getProduct().getImage(),
                         e.getType().name(),
                         e.getOldValue() == null ? null : e.getOldValue().doubleValue(),
                         e.getNewValue() == null ? null : e.getNewValue().doubleValue(),
                         e.getOccurredAt().toString()))
                 .toList();
+
+        // Activité jour par jour (heure de Paris) et comparaison avec la période précédente
+        ProductEvent.EventType excluded = ProductEvent.EventType.PRICE_ANOMALY;
+        LocalDate today = LocalDate.now(PARIS);
+        Map<LocalDate, Long> perDay = new LinkedHashMap<>();
+        for (int i = days - 1; i >= 0; i--) perDay.put(today.minusDays(i), 0L);
+        for (Instant t : eventRepo.changeTimesForUser(user.getId(), since, excluded)) {
+            perDay.computeIfPresent(t.atZone(PARIS).toLocalDate(), (d, n) -> n + 1);
+        }
+        List<DashboardSummaryDto.DayCount> activity = perDay.entrySet().stream()
+                .map(e -> new DashboardSummaryDto.DayCount(e.getKey().toString(), e.getValue()))
+                .toList();
+        long previous = eventRepo.countChangesForUser(user.getId(), since.minus(days, ChronoUnit.DAYS), since, excluded);
+        long added = watchlistRepo.countByUserIdAndProductIsNotNullAndAddedAtGreaterThanEqual(user.getId(), since);
 
         return new DashboardSummaryDto(
                 days,
@@ -72,6 +91,9 @@ public class DashboardService {
                 alertRepo.countByUserIdAndActiveTrue(user.getId()),
                 watchlistRepo.countByUserIdAndStoreIsNotNullAndProductIsNull(user.getId()),
                 recent,
+                previous,
+                added,
+                activity,
                 now.toString());
     }
 }

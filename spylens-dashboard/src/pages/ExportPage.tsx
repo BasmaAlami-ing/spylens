@@ -101,7 +101,7 @@ export default function ExportPage({ token, params, onUnauthorized }: Props) {
         <div className="export__actions">
           <ExportButton
             path={pricesPath} token={token} fallbackName="spylens-prix.csv" onUnauthorized={onUnauthorized}
-            label={`⤓ Télécharger le CSV${count != null ? ` (${count} relevé${count > 1 ? "s" : ""})` : ""}`}
+            label={`Télécharger le CSV${count != null ? ` (${count} relevé${count > 1 ? "s" : ""})` : ""}`}
             primary disabled={count === 0}
           />
           {count === 0 && <span className="muted">Aucun relevé avec ces filtres.</span>}
@@ -117,7 +117,7 @@ export default function ExportPage({ token, params, onUnauthorized }: Props) {
         </p>
         <div className="export__actions">
           <ExportButton path="/exports/alerts.csv" token={token} fallbackName="spylens-alertes.csv"
-                        onUnauthorized={onUnauthorized} label="⤓ Exporter tout l'historique" />
+                        onUnauthorized={onUnauthorized} label="Exporter tout l'historique" />
         </div>
       </section>
 

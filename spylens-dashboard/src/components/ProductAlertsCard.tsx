@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { BellRing } from "lucide-react";
 import { apiGet, apiSend, UnauthorizedError } from "../api";
 
 // ---------------------------------------------------------------------------
@@ -87,7 +88,7 @@ export default function ProductAlertsCard({ token, productId, email, onUnauthori
 
   return (
     <section className="card">
-      <h2 className="card__title">🔔 Alertes email</h2>
+      <h2 className="card__title"><BellRing className="icon" size={17} aria-hidden /> Alertes email</h2>
       <p className="muted alerts-card__intro">
         Emails envoyés automatiquement à <strong>{email}</strong> dès que SpyLens détecte le changement.
         {alerts && activeCount === 0 && " Aucune alerte active : activez-en au moins une."}

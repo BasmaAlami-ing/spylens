@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { registerError } from "./api";
 import { describeDemoResult, isDemoStore } from "./components/DemoPricePanel";
 import { ALERT_TYPES, alertFor } from "./components/ProductAlertsCard";
+import { initials } from "./components/Sidebar";
 
 describe("inscription : messages d'erreur", () => {
   it("explique une adresse déjà utilisée", () => {
@@ -54,5 +55,13 @@ describe("alertes email du produit", () => {
   });
   it("propose les cinq types d'alertes du backend", () => {
     expect(ALERT_TYPES.map((t) => t.type)).toEqual(["PRICE_DROP", "PRICE_RISE", "OUT_OF_STOCK", "BACK_IN_STOCK", "PRICE_ANOMALY"]);
+  });
+});
+
+describe("avatar du compte", () => {
+  it("prend les initiales de l'adresse", () => {
+    expect(initials("demo@spylens.test")).toBe("DE");
+    expect(initials("jean.dupont@exemple.fr")).toBe("JD");
+    expect(initials("x@y.z")).toBe("X");
   });
 });

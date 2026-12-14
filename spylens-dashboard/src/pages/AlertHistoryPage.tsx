@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Mail, Send } from "lucide-react";
 import { apiGet, apiPost, UnauthorizedError } from "../api";
 import { EVENT_LABELS, EVENT_TONE, formatChange, formatFullDate, formatPrice, plural } from "../format";
 import { navigate, routeHref } from "../route";
@@ -127,7 +128,7 @@ export default function AlertHistoryPage({ token, params, onUnauthorized }: Prop
                         fallbackName="spylens-alertes.csv" onUnauthorized={onUnauthorized}
                         disabled={data?.total === 0} />
           <button className="btn btn--ghost" onClick={sendTestEmail} disabled={mail.sending}>
-            {mail.sending ? "Envoi…" : "✉ Envoyer un email de test"}
+            <Send className="icon" size={15} aria-hidden />{mail.sending ? "Envoi…" : "Envoyer un email de test"}
           </button>
         </div>
       </header>
@@ -182,7 +183,7 @@ export default function AlertHistoryPage({ token, params, onUnauthorized }: Prop
                       )}
                     </td>
                     <td className="hide-sm nowrap">
-                      {it.channel === "EMAIL" ? "✉ Email" : "Telegram"}
+                      {it.channel === "EMAIL" ? <><Mail className="icon" size={13} aria-hidden style={{ verticalAlign: -2, marginRight: 4 }} />Email</> : "Telegram"}
                       {!it.delivered && <span className="chip chip--gray history__off" title="Canal non disponible (US18)">non envoyée</span>}
                     </td>
                   </tr>

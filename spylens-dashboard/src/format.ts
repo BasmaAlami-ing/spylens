@@ -54,3 +54,17 @@ export function formatFullDate(iso: string): string {
 export function plural(n: number, singular: string, pluralForm = singular + "s"): string {
   return `${n} ${n > 1 ? pluralForm : singular}`;
 }
+
+/** Variation d'une période à l'autre : « +40 % », « −25 % », « stable », « nouveau » (rien avant). */
+export function periodDelta(current: number, previous: number): { text: string; dir: "up" | "down" | "flat" } {
+  if (current === previous) return { text: "stable", dir: "flat" };
+  if (previous === 0) return { text: "nouveau", dir: "up" };
+  const pct = Math.round(((current - previous) * 100) / previous);
+  return pct > 0 ? { text: `+${pct} %`, dir: "up" } : pct < 0 ? { text: `−${Math.abs(pct)} %`, dir: "down" } : { text: "stable", dir: "flat" };
+}
+
+/** « 2026-12-12 » → « 12/12 » (axe du graphique d'activité). */
+export function shortDay(isoDate: string): string {
+  const [, m, d] = isoDate.split("-");
+  return d && m ? `${d}/${m}` : isoDate;
+}

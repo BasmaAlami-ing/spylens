@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, ArrowRight } from "lucide-react";
 import { apiGet, UnauthorizedError } from "../api";
 import { Comparison, SortDir, sortRows, summarize } from "../comparison";
 import ProductSelect, { EmptyFollowed, useFollowedProducts } from "../components/ProductSelect";
@@ -75,7 +76,7 @@ export default function ComparePage({ token, params, onUnauthorized }: Props) {
         <section className="card" aria-busy={loading}>
           <div className="chart-card__head">
             <h2 className="card__title">{data.title}</h2>
-            <a className="link-action" href={routeHref("prices", { product: data.productId })}>Voir la courbe de prix →</a>
+            <a className="link-action" href={routeHref("prices", { product: data.productId })}>Voir la courbe de prix <ArrowRight className="icon" size={14} aria-hidden /></a>
           </div>
 
           <p className="compare__summary">
@@ -119,7 +120,7 @@ export default function ComparePage({ token, params, onUnauthorized }: Props) {
                         </a>
                         <div className="compare__meta">
                           {r.reference ? "produit sélectionné"
-                            : r.matchStatus === "CONFIRMED" ? "✓ appariement confirmé"
+                            : r.matchStatus === "CONFIRMED" ? "appariement confirmé"
                             : `similaire à ${Math.round(r.matchScore * 100)} %`}
                         </div>
                       </td>
@@ -127,7 +128,7 @@ export default function ComparePage({ token, params, onUnauthorized }: Props) {
                         <span className="compare__price">{formatPrice(r.price, r.currency ?? cur)}</span>
                         {r.cheapest && <span className="chip chip--green compare__tag">Moins cher</span>}
                         {r.currencyDiffers && (
-                          <span className="chip chip--amber compare__tag" title="Autre devise : prix non comparé">⚠ {r.currency}</span>
+                          <span className="chip chip--amber compare__tag" title="Autre devise : prix non comparé"><AlertTriangle className="icon" size={12} aria-hidden /> {r.currency}</span>
                         )}
                       </td>
                       <td><StockPill inStock={r.inStock} /></td>
@@ -141,7 +142,7 @@ export default function ComparePage({ token, params, onUnauthorized }: Props) {
 
           {data.mixedCurrencies && (
             <p className="compare__note">
-              ⚠ Certaines boutiques affichent une autre devise : leurs prix ne sont pas comparés (pas de conversion).
+              <AlertTriangle className="icon" size={13} aria-hidden style={{ verticalAlign: -2 }} /> Certaines boutiques affichent une autre devise : leurs prix ne sont pas comparés (pas de conversion).
             </p>
           )}
         </section>

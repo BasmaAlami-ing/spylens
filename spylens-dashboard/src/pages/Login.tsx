@@ -1,11 +1,22 @@
 import { FormEvent, useState } from "react";
+import { BellRing, LineChart, Moon, ScanSearch, Sun } from "lucide-react";
 import { login, register, Session } from "../api";
+import { Brand } from "../components/Sidebar";
+import type { Theme } from "../theme";
 
 interface Props {
   onLogin: (session: Session) => void;
+  theme: Theme;
+  onToggleTheme: () => void;
 }
 
-export default function Login({ onLogin }: Props) {
+const POINTS = [
+  { icon: ScanSearch, title: "Surveillance automatique", text: "Prix et stocks de vos concurrents relus toutes les heures." },
+  { icon: BellRing, title: "Alertes par email", text: "Baisse de prix, rupture, prix anormal : vous êtes prévenu tout de suite." },
+  { icon: LineChart, title: "Aide à la décision", text: "Historique, comparaison des boutiques, prévision et probabilité de baisse." },
+];
+
+export default function Login({ onLogin, theme, onToggleTheme }: Props) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,49 +50,66 @@ export default function Login({ onLogin }: Props) {
 
   return (
     <main className="login">
-      <form className="login__card" onSubmit={submit}>
-        <div className="brand brand--dark">
-          <span className="brand__icon" aria-hidden>🔍</span> SpyLens
+      <aside className="login__aside">
+        <Brand />
+        <div className="login__pitch">
+          <h2>La veille concurrentielle, en automatique.</h2>
+          <p>SpyLens suit les prix et les stocks de vos concurrents et vous prévient au bon moment.</p>
+          <ul className="login__points">
+            {POINTS.map(({ icon: Icon, title, text }) => (
+              <li key={title}><Icon className="icon" size={20} aria-hidden /><span><strong>{title}</strong>{text}</span></li>
+            ))}
+          </ul>
         </div>
-        <h1 className="login__title">{creating ? "Créer un compte" : "Tableau de bord"}</h1>
-        <p className="login__sub">
-          {creating
-            ? "Un seul compte pour le tableau de bord et l'extension Chrome."
-            : "Connectez-vous avec le même compte que l'extension Chrome."}
-        </p>
+        <p className="login__foot">© 2026 SpyLens · Projet de fin d'études</p>
+      </aside>
 
-        <label className="field">
-          <span className="field__label">Email</span>
-          <input className="field__input" type="email" autoComplete="username" required
-                 value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <label className="field">
-          <span className="field__label">Mot de passe{creating && " (8 caractères minimum)"}</span>
-          <input className="field__input" type="password" required minLength={creating ? 8 : undefined}
-                 autoComplete={creating ? "new-password" : "current-password"}
-                 value={password} onChange={(e) => setPassword(e.target.value)} />
-        </label>
-        {creating && (
-          <label className="field">
-            <span className="field__label">Confirmer le mot de passe</span>
-            <input className="field__input" type="password" autoComplete="new-password" required
-                   value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-          </label>
-        )}
-
-        {error && <div className="alert alert--error" role="alert">{error}</div>}
-
-        <button className="btn btn--primary btn--block" type="submit" disabled={loading}>
-          {loading ? (creating ? "Création…" : "Connexion…") : creating ? "Créer mon compte" : "Se connecter"}
+      <section className="login__panel" style={{ position: "relative" }}>
+        <button className="icon-btn icon-btn--bordered login__theme" onClick={onToggleTheme} type="button"
+                aria-label={theme === "dark" ? "Passer au thème clair" : "Passer au thème sombre"}>
+          {theme === "dark" ? <Sun className="icon" size={17} /> : <Moon className="icon" size={17} />}
         </button>
+        <form className="login__card" onSubmit={submit}>
+          <h1 className="login__title">{creating ? "Créer un compte" : "Connexion"}</h1>
+          <p className="login__sub">
+            {creating
+              ? "Un seul compte pour le tableau de bord et l'extension Chrome."
+              : "Accédez à votre tableau de bord avec le compte de l'extension Chrome."}
+          </p>
 
-        <p className="login__switch">
-          {creating ? "Déjà un compte ?" : "Pas encore de compte ?"}{" "}
-          <button type="button" className="link-button" onClick={switchMode}>
-            {creating ? "Se connecter" : "Créer un compte"}
+          <label className="field">
+            <span className="field__label">Adresse email</span>
+            <input className="field__input" type="email" autoComplete="username" required placeholder="nom@entreprise.fr"
+                   value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          <label className="field">
+            <span className="field__label">Mot de passe{creating && " (8 caractères minimum)"}</span>
+            <input className="field__input" type="password" required minLength={creating ? 8 : undefined}
+                   autoComplete={creating ? "new-password" : "current-password"}
+                   value={password} onChange={(e) => setPassword(e.target.value)} />
+          </label>
+          {creating && (
+            <label className="field">
+              <span className="field__label">Confirmer le mot de passe</span>
+              <input className="field__input" type="password" autoComplete="new-password" required
+                     value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            </label>
+          )}
+
+          {error && <div className="alert alert--error" role="alert">{error}</div>}
+
+          <button className="btn btn--primary btn--block" type="submit" disabled={loading}>
+            {loading ? (creating ? "Création…" : "Connexion…") : creating ? "Créer mon compte" : "Se connecter"}
           </button>
-        </p>
-      </form>
+
+          <p className="login__switch">
+            {creating ? "Déjà un compte ?" : "Pas encore de compte ?"}{" "}
+            <button type="button" className="link-button" onClick={switchMode}>
+              {creating ? "Se connecter" : "Créer un compte"}
+            </button>
+          </p>
+        </form>
+      </section>
     </main>
   );
 }

@@ -4,7 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="color-scheme" content="light dark" />
     <title>SpyLens · Dashboard</title>
+    <script>
+      // Thème appliqué avant l'affichage : choix mémorisé, sinon réglage du système
+      try {
+        var t = localStorage.getItem("spylens_theme");
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      } catch (e) { /* stockage indisponible */ }
+    </script>
   </head>
   <body>
     <div id="root"></div>

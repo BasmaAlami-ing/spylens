@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AlertTriangle, Check, Download } from "lucide-react";
 import { UnauthorizedError } from "../api";
 import { downloadFile } from "../download";
 
@@ -14,7 +15,7 @@ interface Props {
   disabled?: boolean;
 }
 
-export default function ExportButton({ path, token, fallbackName, onUnauthorized, label = "⤓ Exporter en CSV", primary, disabled }: Props) {
+export default function ExportButton({ path, token, fallbackName, onUnauthorized, label = "Exporter en CSV", primary, disabled }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -35,11 +36,11 @@ export default function ExportButton({ path, token, fallbackName, onUnauthorized
   return (
     <span className="export-btn">
       <button className={`btn ${primary ? "btn--primary" : "btn--ghost"}`} onClick={run} disabled={busy || disabled}>
-        {busy ? "Export…" : label}
+        <Download className="icon" size={15} aria-hidden />{busy ? "Export…" : label}
       </button>
       {message && (
         <span className={`export-btn__msg${message.ok ? "" : " export-btn__msg--error"}`} role="status">
-          {message.ok ? "✓ " : "⚠ "}{message.text}
+          {message.ok ? <Check className="icon" size={14} aria-hidden /> : <AlertTriangle className="icon" size={14} aria-hidden />}{message.text}
         </span>
       )}
     </span>

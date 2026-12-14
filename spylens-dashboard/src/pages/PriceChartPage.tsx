@@ -7,6 +7,8 @@ import { formatDateTime, formatPrice, plural } from "../format";
 import { navigate, routeHref } from "../route";
 import ProductSelect, { EmptyFollowed, useFollowedProducts } from "../components/ProductSelect";
 import ExportButton from "../components/ExportButton";
+import { ArrowRight, ImageOff } from "lucide-react";
+import { useChartColors } from "../theme";
 import DemoPricePanel from "../components/DemoPricePanel";
 import ProductAlertsCard from "../components/ProductAlertsCard";
 
@@ -46,6 +48,7 @@ const shortDate = (t: number) => new Date(t).toLocaleDateString("fr-FR", { day: 
 const signedPct = (v: number) => `${v > 0 ? "+" : ""}${v.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
 
 export default function PriceChartPage({ token, email, params, onUnauthorized }: Props) {
+  const colors = useChartColors();
   const { products, error: listError } = useFollowedProducts(token, onUnauthorized);
   const [chart, setChart] = useState<PriceChart | null>(null);
   const [loading, setLoading] = useState(false);
@@ -103,7 +106,7 @@ export default function PriceChartPage({ token, email, params, onUnauthorized }:
           <ProductSelect options={options} value={productId} onChange={(id) => select(id)} />
           {productId && (
             <ExportButton path={`/exports/prices.csv?productId=${productId}&days=${days}`} token={token}
-                          fallbackName="spylens-prix.csv" onUnauthorized={onUnauthorized} label="⤓ CSV" />
+                          fallbackName="spylens-prix.csv" onUnauthorized={onUnauthorized} label="CSV" />
           )}
           <div className="segmented" role="group" aria-label="Période">
             {PERIODS.map((p) => (
@@ -136,14 +139,16 @@ export default function PriceChartPage({ token, email, params, onUnauthorized }:
           <section className="card chart-card" aria-busy={loading}>
             <div className="chart-card__head">
               <h2 className="card__title chart-card__title">
-                {chart.image && <img className="chart-card__img" src={chart.image} alt="" />}
+                {chart.image
+                  ? <img className="chart-card__img" src={chart.image} alt="" />
+                  : <span className="chart-card__img thumb--empty" aria-hidden><ImageOff className="icon" size={18} /></span>}
                 <span>{chart.title} <span className="muted">· {chart.storeDomain}</span></span>
               </h2>
               <span className="chart-card__links">
                 {chart.drops.length > 0 && (
                   <span className="legend"><span className="legend__dot" /> baisse détectée</span>
                 )}
-                <a className="link-action" href={routeHref("compare", { product: chart.productId })}>Comparer les boutiques →</a>
+                <a className="link-action" href={routeHref("compare", { product: chart.productId })}>Comparer les boutiques <ArrowRight className="icon" size={14} aria-hidden /></a>
               </span>
             </div>
 
@@ -154,17 +159,17 @@ export default function PriceChartPage({ token, email, params, onUnauthorized }:
                    aria-label={`Courbe de prix de ${chart.title} sur ${days} jours, ${plural(chart.drops.length, "baisse")}`}>
                 <ResponsiveContainer width="100%" height={320}>
                   <LineChart data={data} margin={{ top: 28, right: 24, bottom: 4, left: 8 }}>
-                    <CartesianGrid stroke="#eef2f7" vertical={false} />
+                    <CartesianGrid stroke={colors.grid} vertical={false} />
                     <XAxis dataKey="t" type="number" scale="time" domain={domain} tickFormatter={shortDate}
-                           tick={{ fontSize: 12, fill: "#64748b" }} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} />
+                           tick={{ fontSize: 12, fill: colors.axis }} tickLine={false} axisLine={{ stroke: colors.grid }} />
                     <YAxis domain={["auto", "auto"]} tickFormatter={(v) => formatPrice(Number(v), cur)} width={86}
-                           tick={{ fontSize: 12, fill: "#64748b" }} tickLine={false} axisLine={false} />
+                           tick={{ fontSize: 12, fill: colors.axis }} tickLine={false} axisLine={false} />
                     <Tooltip
                       labelFormatter={(t) => formatDateTime(new Date(Number(t)).toISOString())}
                       formatter={(v) => [formatPrice(Number(v), cur), "Prix"]}
-                      contentStyle={{ borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 13 }}
+                      contentStyle={{ borderRadius: 8, border: `1px solid ${colors.tooltipBorder}`, background: colors.tooltipBg, color: colors.tooltipText, fontSize: 13 }}
                     />
-                    <Line type="stepAfter" dataKey="price" stroke="#3b82f6" strokeWidth={2.5}
+                    <Line type="stepAfter" dataKey="price" stroke={colors.line} strokeWidth={2.5}
                           dot={false} activeDot={{ r: 5 }} isAnimationActive={false} />
                     {chart.drops.map((d) => (
                       <ReferenceDot
@@ -172,12 +177,12 @@ export default function PriceChartPage({ token, email, params, onUnauthorized }:
                         x={new Date(d.date).getTime()}
                         y={d.newPrice}
                         r={d.latest ? 7 : 5}
-                        fill="#22c55e"
-                        stroke="#ffffff"
+                        fill={colors.drop}
+                        stroke={colors.dotStroke}
                         strokeWidth={2}
                         label={{
                           value: `▼ ${signedPct(d.pct)}${d.latest ? " · dernière" : ""}`,
-                          position: "top", fill: "#15803d", fontSize: d.latest ? 13 : 11, fontWeight: 700,
+                          position: "top", fill: colors.drop, fontSize: d.latest ? 13 : 11, fontWeight: 700,
                         }}
                       />
                     ))}

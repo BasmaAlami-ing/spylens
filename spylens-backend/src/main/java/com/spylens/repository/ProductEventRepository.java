@@ -24,4 +24,16 @@ public interface ProductEventRepository extends JpaRepository<ProductEvent, Long
     @Query("select e from ProductEvent e join fetch e.product p join fetch p.store " +
            "where e.occurredAt >= :since and p.id in (" + FOLLOWED + ") order by e.occurredAt desc")
     List<ProductEvent> recentForUser(@Param("userId") Long userId, @Param("since") Instant since, Pageable page);
+
+    /** Dates des changements (hors type exclu) depuis {@code since} : activité jour par jour. */
+    @Query("select e.occurredAt from ProductEvent e " +
+           "where e.occurredAt >= :since and e.type <> :excluded and e.product.id in (" + FOLLOWED + ")")
+    List<Instant> changeTimesForUser(@Param("userId") Long userId, @Param("since") Instant since,
+                                     @Param("excluded") ProductEvent.EventType excluded);
+
+    /** Nombre de changements (hors type exclu) dans [from, to[ : comparaison avec la période précédente. */
+    @Query("select count(e) from ProductEvent e " +
+           "where e.occurredAt >= :from and e.occurredAt < :to and e.type <> :excluded and e.product.id in (" + FOLLOWED + ")")
+    long countChangesForUser(@Param("userId") Long userId, @Param("from") Instant from, @Param("to") Instant to,
+                             @Param("excluded") ProductEvent.EventType excluded);
 }

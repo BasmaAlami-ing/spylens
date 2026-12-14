@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
+import { Clapperboard } from "lucide-react";
 import { apiGet, apiPost, UnauthorizedError } from "../api";
 import { EVENT_LABELS, formatPrice } from "../format";
 
@@ -94,7 +95,7 @@ export default function DemoPricePanel({ token, productId, storeDomain, currentP
 
   return (
     <section className="card demo-panel">
-      <h2 className="card__title">🎬 Mode démonstration : le concurrent change son prix</h2>
+      <h2 className="card__title"><Clapperboard className="icon" size={17} aria-hidden /> Mode démonstration : le concurrent change son prix</h2>
       <p className="muted demo-panel__intro">
         Boutique fictive {storeDomain}. Le nouveau prix est traité comme un vrai relevé : changements détectés,
         historique des alertes et <strong>vrais emails</strong> si une alerte correspond.

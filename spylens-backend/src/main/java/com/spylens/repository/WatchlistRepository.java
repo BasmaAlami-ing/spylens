@@ -13,6 +13,8 @@ public interface WatchlistRepository extends JpaRepository<Watchlist, Long> {
 
     // US26 — indicateurs du dashboard
     long countByUserIdAndProductIsNotNull(Long userId);
+    /** Produits suivis depuis {@code since} (nouveaux sur la période). */
+    long countByUserIdAndProductIsNotNullAndAddedAtGreaterThanEqual(Long userId, java.time.Instant since);
     long countByUserIdAndStoreIsNotNullAndProductIsNull(Long userId);
 
     // US20 — boutiques suivies (store_id renseigné, product_id vide)

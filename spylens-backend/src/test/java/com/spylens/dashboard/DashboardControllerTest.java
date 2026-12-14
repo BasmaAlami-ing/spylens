@@ -128,6 +128,20 @@ class DashboardControllerTest {
     }
 
     @Test
+    void activity_per_day_and_comparison_with_the_previous_period() throws Exception {
+        summary(tokenA, "")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.activity.length()").value(7))                 // un point par jour
+                .andExpect(jsonPath("$.activity[6].date").value(java.time.LocalDate.now(java.time.ZoneId.of("Europe/Paris")).toString()))
+                .andExpect(jsonPath("$.previousChanges").value(1))                   // hausse d'il y a 10 jours
+                .andExpect(jsonPath("$.followedAdded").value(3));
+        String body = summary(tokenA, "").andReturn().getResponse().getContentAsString();
+        long total = 0;
+        for (var d : new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).get("activity")) total += d.get("changes").asLong();
+        org.assertj.core.api.Assertions.assertThat(total).isEqualTo(2);                // hors prix anormal, comme « changes »
+    }
+
+    @Test
     void longer_period_includes_older_changes() throws Exception {
         summary(tokenA, "?days=30")
                 .andExpect(jsonPath("$.periodDays").value(30))

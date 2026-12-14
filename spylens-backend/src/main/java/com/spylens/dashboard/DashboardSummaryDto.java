@@ -23,13 +23,24 @@ public record DashboardSummaryDto(
         long stores,
         @Schema(description = "10 derniers changements de la période")
         List<RecentChange> recentChanges,
+        @Schema(description = "Changements sur la période précédente de même durée (comparaison)", example = "6")
+        long previousChanges,
+        @Schema(description = "Produits ajoutés à la liste pendant la période", example = "2")
+        long followedAdded,
+        @Schema(description = "Changements par jour (fuseau Europe/Paris), du plus ancien au plus récent")
+        List<DayCount> activity,
         @Schema(example = "2026-12-12T21:45:00Z")
         String generatedAt
 ) {
+    public record DayCount(
+            @Schema(example = "2026-12-12") String date,
+            @Schema(example = "3")          long   changes) {}
+
     public record RecentChange(
             @Schema(example = "12")                     Long   productId,
             @Schema(example = "Chaise Scandinave Oak")  String productTitle,
             @Schema(example = "deco-shop.com")          String storeDomain,
+            @Schema(description = "Image du produit, null si aucune") String image,
             @Schema(example = "PRICE_DROP")             String type,
             @Schema(example = "129.90")                 Double oldValue,
             @Schema(example = "99.90")                  Double newValue,
