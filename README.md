@@ -30,7 +30,7 @@ Dashboard web ────┘        │
 | Alertes par email (mises en page, avec email de test) : créées automatiquement au suivi d'un produit, réglables dans l'extension et le tableau de bord, activables et désactivables | US16, US17, US19 |
 | Boutiques concurrentes suivies, comparaison des prix entre boutiques, rapprochement des produits | US20 à US22 |
 | Prix anormaux, prévision du prix (ARIMA), probabilité de baisse (XGBoost) | US23 à US25 |
-| Tableau de bord : vue d'ensemble, courbe de prix, comparatif, historique des alertes | US26 à US29 |
+| Tableau de bord : vue d'ensemble, courbe de prix avec prévision sur 7 jours et probabilité de baisse, comparatif, historique des alertes | US26 à US29 |
 | Export CSV pour Excel | US30 |
 | Plateforme complète avec Docker, tests et intégration continue, démonstration (boutiques fictives, mode démonstration) | US31 à US33 |
 
@@ -192,9 +192,9 @@ tables), puis depuis la racine du projet :
 
 | Composant | Commande | Tests |
 |---|---|---|
-| API (JUnit, base H2 en mémoire) | `cd spylens-backend` · `mvn test` | 197 |
+| API (JUnit, base H2 en mémoire) | `cd spylens-backend` · `mvn test` | 201 |
 | Moteur Python (pytest) | `cd spylens` · `python -m pytest` | 79 |
-| Dashboard (Vitest) | `cd spylens-dashboard` · `npm test` | 25 |
+| Dashboard (Vitest) | `cd spylens-dashboard` · `npm test` | 36 |
 | Extension Chrome (vérification TypeScript) | `cd spylens-extension` · `npx tsc --noEmit -p .` | — |
 
 `mvn test` produit aussi le rapport de couverture JaCoCo : `spylens-backend/target/site/jacoco/index.html`.

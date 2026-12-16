@@ -24,9 +24,11 @@ export function applyTheme(theme: Theme): void {
 /** Couleurs des graphiques Recharts (attributs SVG : pas de variables CSS). */
 export const CHART_COLORS = {
   light: { grid: "#eef0f3", axis: "#6b7280", line: "#2563eb", bar: "#2563eb", barSoft: "#bfdbfe", drop: "#16a34a",
-           tooltipBg: "#ffffff", tooltipBorder: "#e5e7eb", tooltipText: "#111827", dotStroke: "#ffffff" },
+           tooltipBg: "#ffffff", tooltipBorder: "#e5e7eb", tooltipText: "#111827", dotStroke: "#ffffff",
+           forecast: "#7c3aed", forecastBand: "rgba(139, 92, 246, 0.14)", today: "#9ca3af" },
   dark:  { grid: "#1f2937", axis: "#9ca3af", line: "#60a5fa", bar: "#3b82f6", barSoft: "#1e3a8a", drop: "#4ade80",
-           tooltipBg: "#111827", tooltipBorder: "#374151", tooltipText: "#e5e7eb", dotStroke: "#111827" },
+           tooltipBg: "#111827", tooltipBorder: "#374151", tooltipText: "#e5e7eb", dotStroke: "#111827",
+           forecast: "#a78bfa", forecastBand: "rgba(167, 139, 250, 0.16)", today: "#6b7280" },
 };
 
 export const ThemeContext = createContext<Theme>("light");

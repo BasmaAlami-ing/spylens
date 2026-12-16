@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  CartesianGrid, Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Area, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { apiGet, UnauthorizedError } from "../api";
 import { formatDateTime, formatPrice, plural } from "../format";
@@ -11,9 +11,12 @@ import { ArrowRight, ImageOff } from "lucide-react";
 import { useChartColors } from "../theme";
 import DemoPricePanel from "../components/DemoPricePanel";
 import ProductAlertsCard from "../components/ProductAlertsCard";
+import PredictionCard from "../components/PredictionCard";
+import { chartEnd, DropProbability, Forecast, friendlyError, mergeForecast } from "../prediction";
 
 // ---------------------------------------------------------------------------
 // US27 — Courbe de prix par produit : période 7/30/90 j, baisses marquées
+// + prédiction : prévision ARIMA sur 7 jours (US24) et probabilité de baisse XGBoost (US25)
 // ---------------------------------------------------------------------------
 
 interface ChartPoint { date: string; price: number; inStock: boolean | null; kind: "START" | "SNAPSHOT" | "NOW" }
@@ -54,6 +57,11 @@ export default function PriceChartPage({ token, email, params, onUnauthorized }:
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);   // incrémenté après un changement simulé (mode démo)
+  const [forecast, setForecast] = useState<Forecast | null>(null);
+  const [drop, setDrop] = useState<DropProbability | null>(null);
+  const [forecastError, setForecastError] = useState("");
+  const [dropError, setDropError] = useState("");
+  const [predLoading, setPredLoading] = useState(false);
 
   const days = PERIODS.includes(Number(params.get("days"))) ? Number(params.get("days")) : 30;
   const productId = Number(params.get("product")) || products?.[0]?.productId || null;
@@ -76,12 +84,45 @@ export default function PriceChartPage({ token, email, params, onUnauthorized }:
     return () => { cancelled = true; };
   }, [productId, days, token, onUnauthorized, reload]);
 
-  const data = useMemo(
-    () => (chart?.points ?? []).map((p) => ({ t: new Date(p.date).getTime(), price: p.price, kind: p.kind })),
+  // Prédiction du produit (indépendante de la période) : les deux appels partent ensemble ;
+  // si le moteur Python ne répond pas, la courbe reste affichée sans prévision.
+  useEffect(() => {
+    if (!productId) return;
+    let cancelled = false;
+    setPredLoading(true);
+    setForecast(null);
+    setDrop(null);
+    setForecastError("");
+    setDropError("");
+    const why = (e: unknown) => friendlyError(e instanceof Error ? e.message : "erreur inconnue");
+    Promise.allSettled([
+      apiGet<Forecast>(`/products/${productId}/forecast`, token),
+      apiGet<DropProbability>(`/products/${productId}/drop-probability`, token),
+    ]).then(([f, d]) => {
+      if (cancelled) return;
+      if ([f, d].some((r) => r.status === "rejected" && r.reason instanceof UnauthorizedError)) {
+        onUnauthorized();
+        return;
+      }
+      if (f.status === "fulfilled") setForecast(f.value); else setForecastError(why(f.reason));
+      if (d.status === "fulfilled") setDrop(d.value); else setDropError(why(d.reason));
+    }).finally(() => { if (!cancelled) setPredLoading(false); });
+    return () => { cancelled = true; };
+  }, [productId, token, onUnauthorized, reload]);
+
+  const now = chart ? new Date(chart.to).getTime() : 0;
+  const history = useMemo(
+    () => (chart?.points ?? []).map((p) => ({ t: new Date(p.date).getTime(), price: p.price })),
     [chart],
   );
+  const shownForecast = forecast && forecast.productId === chart?.productId ? forecast : null;
+  const rows = useMemo(
+    () => mergeForecast(history, shownForecast, now, chart?.stats?.current ?? null),
+    [history, shownForecast, now, chart],
+  );
+  const hasForecast = rows.some((r) => r.forecast != null);
   const domain: [number, number] | undefined = chart
-    ? [new Date(chart.from).getTime(), new Date(chart.to).getTime()]
+    ? [new Date(chart.from).getTime(), chartEnd(now, shownForecast)]
     : undefined;
   const cur = chart?.currency ?? "EUR";
   const select = (id: number, d = days) => navigate("prices", { product: id, days: d });
@@ -148,29 +189,49 @@ export default function PriceChartPage({ token, email, params, onUnauthorized }:
                 {chart.drops.length > 0 && (
                   <span className="legend"><span className="legend__dot" /> baisse détectée</span>
                 )}
+                {hasForecast && (
+                  <span className="legend"><span className="legend__dash" /> prévision à 7 jours</span>
+                )}
                 <a className="link-action" href={routeHref("compare", { product: chart.productId })}>Comparer les boutiques <ArrowRight className="icon" size={14} aria-hidden /></a>
               </span>
             </div>
 
-            {data.length === 0 ? (
+            {history.length === 0 ? (
               <p className="empty">Pas encore de relevé de prix pour ce produit sur cette période.</p>
             ) : (
               <div className="chart" role="img"
                    aria-label={`Courbe de prix de ${chart.title} sur ${days} jours, ${plural(chart.drops.length, "baisse")}`}>
                 <ResponsiveContainer width="100%" height={320}>
-                  <LineChart data={data} margin={{ top: 28, right: 24, bottom: 4, left: 8 }}>
+                  <ComposedChart data={rows} margin={{ top: 28, right: 24, bottom: 4, left: 8 }}>
                     <CartesianGrid stroke={colors.grid} vertical={false} />
                     <XAxis dataKey="t" type="number" scale="time" domain={domain} tickFormatter={shortDate}
                            tick={{ fontSize: 12, fill: colors.axis }} tickLine={false} axisLine={{ stroke: colors.grid }} />
                     <YAxis domain={["auto", "auto"]} tickFormatter={(v) => formatPrice(Number(v), cur)} width={86}
                            tick={{ fontSize: 12, fill: colors.axis }} tickLine={false} axisLine={false} />
                     <Tooltip
-                      labelFormatter={(t) => formatDateTime(new Date(Number(t)).toISOString())}
-                      formatter={(v) => [formatPrice(Number(v), cur), "Prix"]}
+                      labelFormatter={(t) => Number(t) > now
+                        ? `${shortDate(Number(t))} · prévision`
+                        : formatDateTime(new Date(Number(t)).toISOString())}
+                      formatter={(v, name) => Array.isArray(v)
+                        ? [`${formatPrice(Number(v[0]), cur)} – ${formatPrice(Number(v[1]), cur)}`, name]
+                        : [formatPrice(Number(v), cur), name]}
                       contentStyle={{ borderRadius: 8, border: `1px solid ${colors.tooltipBorder}`, background: colors.tooltipBg, color: colors.tooltipText, fontSize: 13 }}
                     />
-                    <Line type="stepAfter" dataKey="price" stroke={colors.line} strokeWidth={2.5}
+                    {hasForecast && (
+                      <Area dataKey="band" name="Intervalle à 80 %" stroke="none" fill={colors.forecastBand}
+                            isAnimationActive={false} activeDot={false} />
+                    )}
+                    <Line type="stepAfter" dataKey="price" name="Prix" stroke={colors.line} strokeWidth={2.5}
                           dot={false} activeDot={{ r: 5 }} isAnimationActive={false} />
+                    {hasForecast && (
+                      <>
+                        <Line type="linear" dataKey="forecast" name="Prévision" stroke={colors.forecast}
+                              strokeWidth={2.5} strokeDasharray="6 5" dot={false} activeDot={{ r: 4 }}
+                              isAnimationActive={false} />
+                        <ReferenceLine x={now} stroke={colors.today} strokeDasharray="3 4"
+                                       label={{ value: "aujourd'hui", position: "insideTopRight", fill: colors.axis, fontSize: 11 }} />
+                      </>
+                    )}
                     {chart.drops.map((d) => (
                       <ReferenceDot
                         key={d.date}
@@ -186,11 +247,15 @@ export default function PriceChartPage({ token, email, params, onUnauthorized }:
                         }}
                       />
                     ))}
-                  </LineChart>
+                  </ComposedChart>
                 </ResponsiveContainer>
               </div>
             )}
           </section>
+
+          <PredictionCard forecast={shownForecast} drop={drop && drop.productId === chart.productId ? drop : null}
+                          forecastError={forecastError} dropError={dropError} loading={predLoading}
+                          currency={cur} currentPrice={chart.stats?.current ?? null} />
 
           <ProductAlertsCard token={token} productId={chart.productId} email={email} onUnauthorized={onUnauthorized} />
 
