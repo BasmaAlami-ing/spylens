@@ -121,6 +121,16 @@ def r(*points) -> list[tuple[int, float, bool]]:
     return [(p[0], p[1], p[2] if len(p) > 2 else True) for p in points]
 
 
+def baisse_reguliere(debut: int, prix: float, pas: float, tous_les: int) -> list[tuple[int, float]]:
+    """Baisse régulière : -`pas` € tous les `tous_les` jours, de `debut` jours avant aujourd'hui à aujourd'hui."""
+    return [(j, round(prix - pas * k, 2)) for k, j in enumerate(range(debut, -1, -tous_les))]
+
+
+def promo_hebdo(debuts: tuple[int, ...], prix: float, promo: float, duree: int = 2) -> list[tuple[int, float]]:
+    """Promotion qui revient chaque semaine : `promo` € pendant `duree` jours, puis retour à `prix`."""
+    return [x for d in debuts for x in ((d, promo), (d - duree, prix))]
+
+
 PRODUITS = [
     # ── Casque Sony : vendu dans les 3 boutiques (comparaison), promo inhabituelle chez TechMarket
     Produit("tm-sony", "techmarket", "Casque Sony WH-1000XM5 Noir", "casque-sony-wh-1000xm5", "Audio",
@@ -129,16 +139,20 @@ PRODUITS = [
     Produit("ep-sony", "electroplus", "Sony WH-1000XM5 Casque sans fil Noir",
             "sony-wh-1000xm5-noir", "Audio",
             r((88, 389.00), (66, 379.00), (50, 369.00), (35, 359.00), (20, 329.00), (14, 349.00), (6, 344.00))),
+    # Numériko : promotion de 2 jours qui revient chaque semaine depuis un mois → la probabilité de
+    # baisse (XGBoost) est forte : la prochaine promotion est attendue dans les jours qui viennent
     Produit("nk-sony", "numeriko", "Casque sans fil Sony WH-1000XM5 - noir", "casque-sans-fil-sony-wh-1000xm5",
             "Audio",
-            r((85, 374.90), (60, 354.90), (40, 339.90), (24, 309.90), (16, 329.90), (4, 309.90))),
+            r((85, 374.90), (60, 354.90), (40, 339.90), *promo_hebdo((33, 26, 19, 12, 5), 339.90, 299.90))),
     # ── iPhone 15 : le 256 Go ne doit PAS être apparié au 128 Go (stockage différent)
     Produit("tm-iphone", "techmarket", "Apple iPhone 15 128 Go Noir", "apple-iphone-15-128-go-noir",
             "Smartphones",
             r((89, 969.00), (62, 929.00), (38, 899.00), (12, 879.00))),
+    # ElectroPlus : baisse régulière depuis un mois (-10 € tous les 3 jours) → la prévision ARIMA
+    # prolonge la pente et la probabilité de baisse (XGBoost) est forte
     Produit("ep-iphone", "electroplus", "iPhone 15 128 Go - Noir - Apple", "iphone-15-128-go-noir",
             "Smartphones",
-            r((87, 959.00), (70, 949.00), (45, 909.00), (25, 889.00), (6, 869.00))),
+            r((87, 959.00), (70, 949.00), (45, 909.00), *baisse_reguliere(30, 899.00, 10.00, 3))),
     Produit("nk-iphone256", "numeriko", "Apple iPhone 15 256 Go Noir", "apple-iphone-15-256-go-noir",
             "Smartphones",
             r((86, 1099.00), (55, 1069.00), (30, 1029.00), (10, 999.00))),
@@ -190,7 +204,7 @@ class AlerteDemo:
 ALERTES = [
     AlerteDemo("tm-sony", "PRICE_DROP", 5.0, 80),
     AlerteDemo("tm-sony", "PRICE_ANOMALY", None, 80),
-    AlerteDemo("ep-iphone", "PRICE_DROP", None, 75),
+    AlerteDemo("ep-iphone", "PRICE_DROP", 4.0, 75),  # seuil : pas un email à chaque petite baisse
     AlerteDemo("tm-mx", "PRICE_DROP", 5.0, 60),
     AlerteDemo("tm-dyson", "PRICE_ANOMALY", None, 60),
     AlerteDemo("nk-switch", "PRICE_RISE", None, 40),

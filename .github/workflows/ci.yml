@@ -192,7 +192,7 @@ jobs:
           test "$(echo "$summary" | jq .followedProducts)" -eq 15
           test "$(echo "$summary" | jq .stores)" -eq 3
           history=$(curl -fsS -H "Authorization: Bearer $token" "http://localhost:8080/alerts/history?days=90")
-          test "$(echo "$history" | jq .total)" -eq 13
+          test "$(echo "$history" | jq .total)" -eq 10
           echo "Page produit pour l'extension :"
           curl -fsS http://localhost:5173/demo/techmarket/casque-sony-wh-1000xm5.html | grep 'application/ld+json' > /dev/null
           curl -fsS -o /dev/null http://localhost:5173/demo/img/sony.svg

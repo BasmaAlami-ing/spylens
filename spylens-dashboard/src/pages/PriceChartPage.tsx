@@ -3,7 +3,7 @@ import {
   Area, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { apiGet, UnauthorizedError } from "../api";
-import { formatDateTime, formatPrice, plural } from "../format";
+import { formatDateTime, formatPrice, plural, showDropLabel } from "../format";
 import { navigate, routeHref } from "../route";
 import ProductSelect, { EmptyFollowed, useFollowedProducts } from "../components/ProductSelect";
 import ExportButton from "../components/ExportButton";
@@ -237,14 +237,14 @@ export default function PriceChartPage({ token, email, params, onUnauthorized }:
                         key={d.date}
                         x={new Date(d.date).getTime()}
                         y={d.newPrice}
-                        r={d.latest ? 7 : 5}
+                        r={d.latest ? 7 : showDropLabel(d.pct, d.latest) ? 5 : 4}
                         fill={colors.drop}
                         stroke={colors.dotStroke}
                         strokeWidth={2}
-                        label={{
+                        label={showDropLabel(d.pct, d.latest) ? {
                           value: `▼ ${signedPct(d.pct)}${d.latest ? " · dernière" : ""}`,
                           position: "top", fill: colors.drop, fontSize: d.latest ? 13 : 11, fontWeight: 700,
-                        }}
+                        } : undefined}
                       />
                     ))}
                   </ComposedChart>

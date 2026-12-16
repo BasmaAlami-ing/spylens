@@ -101,7 +101,13 @@ Onglet 3, page **Vue d'ensemble**, période **7 j**.
 ### 4. Courbe de prix et comparatif (2:10 → 2:50)
 
 1. **Courbe de prix**, casque Sony · techmarket.example, période **30 j** : les baisses détectées.
-2. **Comparer les boutiques →**, puis l'**iPhone 15 128 Go** :
+2. **Prédiction**, iPhone 15 128 Go · electroplus.example : la courbe continue en pointillés sur 7 jours.
+   > « Le prix baisse régulièrement depuis un mois. ARIMA prolonge la pente : environ −1,6 % à J+7. XGBoost
+   > donne une probabilité de baisse forte, environ 98 %, et explique pourquoi : 10 baisses en 30 jours. »
+
+   Puis le casque Sony · numeriko.example : une promotion revient chaque semaine, la prochaine est attendue
+   (probabilité forte, environ 94 %). Les chiffres exacts dépendent du jour du chargement de la démo.
+3. **Comparer les boutiques →**, puis l'**iPhone 15 128 Go** :
    > « Les titres diffèrent d'une boutique à l'autre. SpyLens rapproche les produits, mais refuse le
    > 256 Go de Numériko : même nom, stockage différent. »
 
@@ -122,7 +128,7 @@ jusqu'au panneau **Mode démonstration**.
 
 ### 6. Historique des alertes et export Excel (3:30 → 4:00)
 
-1. **Historique des alertes** : la nouvelle alerte est en tête, avant les 13 de la démonstration.
+1. **Historique des alertes** : la nouvelle alerte est en tête, avant les 10 de la démonstration.
    Filtrer sur **Prix anormal**.
 2. **Export CSV** : télécharger l'historique d'un produit et l'ouvrir dans Excel (accents, virgule
    décimale et dates françaises corrects).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatChange, formatPrice, periodDelta, shortDay } from "./format";
+import { formatChange, formatPrice, periodDelta, shortDay, showDropLabel } from "./format";
 
 describe("US29 — variation entre ancien et nouveau prix", () => {
   it("affiche le signe et une décimale à la française", () => {
@@ -31,5 +31,14 @@ describe("nouveau design : variations et dates", () => {
   });
   it("raccourcit les dates de l'axe", () => {
     expect(shortDay("2026-12-14")).toBe("14/12");
+  });
+});
+
+describe("US27 — étiquettes des baisses sur la courbe", () => {
+  it("étiquette la dernière baisse et les baisses d'au moins 3 %", () => {
+    expect(showDropLabel(-1.1, true)).toBe(true);
+    expect(showDropLabel(-11.8, false)).toBe(true);
+    expect(showDropLabel(-3, false)).toBe(true);
+    expect(showDropLabel(-1.1, false)).toBe(false);
   });
 });

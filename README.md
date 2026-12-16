@@ -113,7 +113,9 @@ Sous Linux ou macOS : `sh demo/charger-demo.sh` ou `sh demo/charger-demo.sh votr
 - **Contenu** : 3 boutiques concurrentes fictives (TechMarket, ElectroPlus, Numériko) et 15 produits
   high-tech avec 90 jours d'historique. Les données couvrent baisses et hausses de prix, une rupture
   de stock, une promotion inhabituelle, une erreur de prix (Dyson à 64,90 € au lieu de 649 €), des
-  produits vendus dans plusieurs boutiques, 9 alertes et 13 alertes déjà déclenchées.
+  produits vendus dans plusieurs boutiques, 9 alertes et 10 alertes déjà déclenchées. Deux produits
+  montrent une prédiction marquée : l'iPhone 15 chez ElectroPlus (baisse régulière : prévision en baisse,
+  probabilité de baisse forte) et le casque Sony chez Numériko (promotion chaque semaine).
 - **Boutiques fictives** : <http://localhost:5173/demo/index.html>. Chaque boutique a son identité,
   une page d'accueil et des fiches produit complètes (illustrations originales, prix, stock,
   caractéristiques, avis). Ouvrir l'extension sur une fiche montre l'historique, la prévision et la
