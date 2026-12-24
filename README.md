@@ -19,6 +19,15 @@ Dashboard web ────┘        │
                            └──▶ Moteur Python (extraction, ARIMA, XGBoost)
 ```
 
+## Équipe
+
+Projet de fin d'année réalisé en binôme par :
+
+- **Basma Alami** ([@BasmaAlami-ing](https://github.com/BasmaAlami-ing))
+- **Ismail Boubarad** ([@IsmailBoubarad](https://github.com/IsmailBoubarad))
+
+Nous travaillons ensemble sur le même poste : les commits sont envoyés depuis le compte de Basma.
+
 ## Fonctionnalités
 
 | Fonctionnalité | User stories |
@@ -194,7 +203,7 @@ tables), puis depuis la racine du projet :
 
 | Composant | Commande | Tests |
 |---|---|---|
-| API (JUnit, base H2 en mémoire) | `cd spylens-backend` · `mvn test` | 201 |
+| API (JUnit, base H2 en mémoire) | `cd spylens-backend` · `mvn test` | 198 |
 | Moteur Python (pytest) | `cd spylens` · `python -m pytest` | 79 |
 | Dashboard (Vitest) | `cd spylens-dashboard` · `npm test` | 51 |
 | Extension Chrome (vérification TypeScript) | `cd spylens-extension` · `npx tsc --noEmit -p .` | — |
