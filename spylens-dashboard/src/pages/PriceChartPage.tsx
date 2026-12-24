@@ -1,17 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  Area, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
-} from "recharts";
 import { apiGet, UnauthorizedError } from "../api";
-import { formatDateTime, formatPrice, plural, showDropLabel } from "../format";
+import { formatDateTime, formatPrice, plural } from "../format";
 import { navigate, routeHref } from "../route";
 import ProductSelect, { EmptyFollowed, useFollowedProducts } from "../components/ProductSelect";
 import ExportButton from "../components/ExportButton";
 import { ArrowRight, ImageOff } from "lucide-react";
-import { useChartColors } from "../theme";
 import DemoPricePanel from "../components/DemoPricePanel";
 import ProductAlertsCard from "../components/ProductAlertsCard";
 import PredictionCard from "../components/PredictionCard";
+import PriceCurve from "../components/PriceCurve";
 import { chartEnd, DropProbability, Forecast, friendlyError, mergeForecast } from "../prediction";
 
 // ---------------------------------------------------------------------------
@@ -47,11 +44,9 @@ interface Props {
   onUnauthorized: () => void;
 }
 
-const shortDate = (t: number) => new Date(t).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
 const signedPct = (v: number) => `${v > 0 ? "+" : ""}${v.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
 
 export default function PriceChartPage({ token, email, params, onUnauthorized }: Props) {
-  const colors = useChartColors();
   const { products, error: listError } = useFollowedProducts(token, onUnauthorized);
   const [chart, setChart] = useState<PriceChart | null>(null);
   const [loading, setLoading] = useState(false);
@@ -121,9 +116,13 @@ export default function PriceChartPage({ token, email, params, onUnauthorized }:
     [history, shownForecast, now, chart],
   );
   const hasForecast = rows.some((r) => r.forecast != null);
-  const domain: [number, number] | undefined = chart
+  const drops = useMemo(
+    () => (chart?.drops ?? []).map((d) => ({ t: new Date(d.date).getTime(), price: d.newPrice, pct: d.pct, latest: d.latest })),
+    [chart],
+  );
+  const domain: [number, number] = chart
     ? [new Date(chart.from).getTime(), chartEnd(now, shownForecast)]
-    : undefined;
+    : [0, 0];
   const cur = chart?.currency ?? "EUR";
   const select = (id: number, d = days) => navigate("prices", { product: id, days: d });
 
@@ -201,54 +200,8 @@ export default function PriceChartPage({ token, email, params, onUnauthorized }:
             ) : (
               <div className="chart" role="img"
                    aria-label={`Courbe de prix de ${chart.title} sur ${days} jours, ${plural(chart.drops.length, "baisse")}`}>
-                <ResponsiveContainer width="100%" height={320}>
-                  <ComposedChart data={rows} margin={{ top: 28, right: 24, bottom: 4, left: 8 }}>
-                    <CartesianGrid stroke={colors.grid} vertical={false} />
-                    <XAxis dataKey="t" type="number" scale="time" domain={domain} tickFormatter={shortDate}
-                           tick={{ fontSize: 12, fill: colors.axis }} tickLine={false} axisLine={{ stroke: colors.grid }} />
-                    <YAxis domain={["auto", "auto"]} tickFormatter={(v) => formatPrice(Number(v), cur)} width={86}
-                           tick={{ fontSize: 12, fill: colors.axis }} tickLine={false} axisLine={false} />
-                    <Tooltip
-                      labelFormatter={(t) => Number(t) > now
-                        ? `${shortDate(Number(t))} · prévision`
-                        : formatDateTime(new Date(Number(t)).toISOString())}
-                      formatter={(v, name) => Array.isArray(v)
-                        ? [`${formatPrice(Number(v[0]), cur)} – ${formatPrice(Number(v[1]), cur)}`, name]
-                        : [formatPrice(Number(v), cur), name]}
-                      contentStyle={{ borderRadius: 8, border: `1px solid ${colors.tooltipBorder}`, background: colors.tooltipBg, color: colors.tooltipText, fontSize: 13 }}
-                    />
-                    {hasForecast && (
-                      <Area dataKey="band" name="Intervalle à 80 %" stroke="none" fill={colors.forecastBand}
-                            isAnimationActive={false} activeDot={false} />
-                    )}
-                    <Line type="stepAfter" dataKey="price" name="Prix" stroke={colors.line} strokeWidth={2.5}
-                          dot={false} activeDot={{ r: 5 }} isAnimationActive={false} />
-                    {hasForecast && (
-                      <>
-                        <Line type="linear" dataKey="forecast" name="Prévision" stroke={colors.forecast}
-                              strokeWidth={2.5} strokeDasharray="6 5" dot={false} activeDot={{ r: 4 }}
-                              isAnimationActive={false} />
-                        <ReferenceLine x={now} stroke={colors.today} strokeDasharray="3 4"
-                                       label={{ value: "aujourd'hui", position: "insideTopRight", fill: colors.axis, fontSize: 11 }} />
-                      </>
-                    )}
-                    {chart.drops.map((d) => (
-                      <ReferenceDot
-                        key={d.date}
-                        x={new Date(d.date).getTime()}
-                        y={d.newPrice}
-                        r={d.latest ? 7 : showDropLabel(d.pct, d.latest) ? 5 : 4}
-                        fill={colors.drop}
-                        stroke={colors.dotStroke}
-                        strokeWidth={2}
-                        label={showDropLabel(d.pct, d.latest) ? {
-                          value: `▼ ${signedPct(d.pct)}${d.latest ? " · dernière" : ""}`,
-                          position: "top", fill: colors.drop, fontSize: d.latest ? 13 : 11, fontWeight: 700,
-                        } : undefined}
-                      />
-                    ))}
-                  </ComposedChart>
-                </ResponsiveContainer>
+                <PriceCurve rows={rows} history={history} drops={drops} start={domain[0]} end={domain[1]} now={now}
+                            current={chart.stats?.current ?? null} currency={cur} />
               </div>
             )}
           </section>

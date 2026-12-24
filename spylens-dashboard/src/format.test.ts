@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatChange, formatPrice, periodDelta, shortDay, showDropLabel } from "./format";
+import { formatChange, formatPrice, formatRoundPrice, periodDelta, shortDay, showDropLabel } from "./format";
 
 describe("US29 — variation entre ancien et nouveau prix", () => {
   it("affiche le signe et une décimale à la française", () => {
@@ -19,6 +19,12 @@ describe("prix", () => {
   it("formate en euros par défaut", () => {
     expect(formatPrice(1299.9).replace(/\s/g, " ")).toBe("1 299,90 €");
     expect(formatPrice(null)).toBe("—");
+  });
+
+  it("enlève les centimes des graduations entières", () => {
+    expect(formatRoundPrice(1300).replace(/\s/g, " ")).toBe("1 300 €");
+    expect(formatRoundPrice(12.5).replace(/\s/g, " ")).toBe("12,50 €");
+    expect(formatRoundPrice(300, "USD").replace(/\s/g, " ")).toBe("300 $");
   });
 });
 

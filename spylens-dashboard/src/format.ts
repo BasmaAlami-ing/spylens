@@ -28,6 +28,12 @@ export function formatPrice(value: number | null | undefined, currency: string |
   return `${nf.format(value)} ${symbol}`.trim();
 }
 
+/** Prix d'une graduation : « 320 € » s'il est entier, « 12,50 € » sinon. */
+export function formatRoundPrice(value: number, currency: string | null = "EUR"): string {
+  const text = formatPrice(value, currency);
+  return Number.isInteger(value) ? text.replace(",00", "") : text;
+}
+
 export function formatDateTime(iso: string): string {
   const d = new Date(iso);
   return isNaN(d.getTime())
