@@ -137,7 +137,7 @@ jusqu'au panneau **Mode démonstration**.
 
 Onglet 4, GitHub Actions (ou la capture de la veille).
 
-> « 301 tests automatiques : 197 pour l'API, 79 pour le moteur Python, 25 pour le tableau de bord.
+> « 328 tests automatiques : 198 pour l'API, 79 pour le moteur Python, 51 pour le tableau de bord.
 > 91 % des lignes de l'API sont couvertes. À chaque push, 5 jobs vérifient tout le projet, jusqu'au
 > démarrage complet de la plateforme Docker et au chargement de la démonstration. »
 
@@ -147,7 +147,7 @@ Rappeler que toute la plateforme démarre avec une seule commande, `docker compo
 ### 8. Conclusion (4:40 → 5:00)
 
 > « SpyLens couvre toute la chaîne : collecte, détection, alertes par email, aide à la décision, avec un
-> projet testé et déployable en une commande. Prochaines étapes : les alertes Telegram (US18) et
+> projet testé et déployable en une commande. Prochaines étapes : les notifications du navigateur et
 > davantage de types de boutiques. »
 
 ---
