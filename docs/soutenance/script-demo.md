@@ -87,7 +87,7 @@ Onglet 2, fiche du casque Sony chez TechMarket.
 3. Montrer le **prix anormal** : 299,99 € il y a 3 semaines, 17 % sous le prix habituel.
    > « Une promotion inhabituelle, détectée par un z-score robuste : médiane et écart absolu médian. »
 4. Montrer la **prévision** sur 7 jours (ARIMA), la **probabilité de baisse** (XGBoost) et la
-   **comparaison** : Numériko est la moins chère (309,90 €).
+   **comparaison** : TechMarket est la moins chère (319,99 €).
 
 ### 3. Vue d'ensemble du tableau de bord (1:30 → 2:10)
 

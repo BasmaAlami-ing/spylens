@@ -382,8 +382,7 @@ a { color: var(--accent-text); }
 .stack > * + * { margin-top: 16px; }
 
 /* ── Comparatif ───────────────────────────────────────────── */
-.compare__summary { margin: -4px 0 14px; color: var(--muted); font-size: 13px; }
-.compare__summary strong { color: var(--text); }
+.compare__best { color: var(--success); }
 .compare__meta { font-size: 11px; color: var(--faint); margin-top: 1px; }
 .compare__price { font-weight: 700; font-size: 15px; }
 .compare__tag { margin-left: 8px; vertical-align: 1px; }
