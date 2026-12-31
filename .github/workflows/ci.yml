@@ -1,21 +1,28 @@
-# SpyLens — intégration continue (US32)
-# À chaque push (toutes les branches) et à chaque pull request vers main,
-# 5 jobs en parallèle vérifient les 4 composants et la plateforme Docker complète.
-# Un seul job en échec rend le commit rouge sur GitHub.
+# SpyLens — pipeline CI/CD (US32)
+#
+# CI, à chaque push (toutes les branches) et à chaque pull request vers main :
+#   5 jobs en parallèle vérifient les 4 composants et la plateforme Docker complète.
+#   Un seul job en échec rend le commit rouge sur GitHub et bloque la livraison.
+#
+# CD, seulement si les 5 jobs réussissent :
+#   push sur main   → images Docker publiées sur ghcr.io, testées, puis étiquetées « latest »
+#   tag « v1.2.3 »  → la même chose avec l'étiquette « 1.2.3 », puis page de téléchargement (Release)
 
-name: CI
+name: CI/CD
 
 on:
   push:
     branches: ["**"]
+    tags: ["v*"]
   pull_request:
     branches: [main]
   workflow_dispatch:
 
-# Un nouveau push sur la même branche annule l'exécution précédente devenue inutile
+# Un nouveau push sur la même branche annule l'exécution précédente devenue inutile,
+# sauf sur main et pour une version : une livraison commencée va jusqu'au bout
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
 
 permissions:
   contents: read
@@ -144,7 +151,7 @@ jobs:
           path: spylens-extension/dist/
           retention-days: 14
 
-  # ── Plateforme Docker : build des 4 images, démarrage et test de fumée ───
+  # ── Plateforme Docker : build des 3 images, démarrage et test de fumée ───
   docker:
     name: Plateforme Docker (build + démarrage)
     runs-on: ubuntu-latest
@@ -160,25 +167,7 @@ jobs:
       - name: Démarrer la plateforme
         run: docker compose up -d --wait --wait-timeout 180
       - name: Test de fumée
-        run: |
-          # L'API démarre après la base et le moteur : on lui laisse jusqu'à 2 minutes
-          for i in $(seq 1 60); do
-            curl -fs -o /dev/null http://localhost:8080/v3/api-docs && break
-            sleep 2
-          done
-          echo "Moteur Python :"; curl -fsS http://localhost:8000/health; echo
-          echo "Swagger de l'API :"; curl -fsS -o /dev/null -w "%{http_code}\n" http://localhost:8080/v3/api-docs
-          echo "Inscription puis connexion (écriture et lecture dans MySQL) :"
-          body='{"email":"ci@spylens.test","password":"motdepasse-ci"}'
-          curl -fsS -X POST -H 'Content-Type: application/json' -d "$body" http://localhost:8080/auth/register; echo
-          curl -fsS -X POST -H 'Content-Type: application/json' -d "$body" http://localhost:8080/auth/login | grep '"token"' > /dev/null
-          echo "Connexion OK, token JWT reçu"
-          echo "Connexion depuis l'extension Chrome (en-tête Origin chrome-extension://…) :"
-          curl -fsS -X POST -H 'Origin: chrome-extension://abcdefghijklmnopabcdefghijklmnop' \
-            -H 'Content-Type: application/json' -d "$body" http://localhost:8080/auth/login | grep '"token"' > /dev/null
-          echo "Extension OK"
-          echo "Dashboard :"; curl -fsS http://localhost:5173 | grep '<title>SpyLens' > /dev/null
-          echo "Dashboard OK"
+        run: sh .github/scripts/test-fumee.sh
       - name: Charger la démonstration (deux fois) et la vérifier
         run: |
           # Deux chargements : le second doit remplacer le premier, sans doublon
@@ -228,3 +217,135 @@ jobs:
       - name: Arrêter la plateforme
         if: always()
         run: docker compose down -v
+
+  # ═════════════════════════ Livraison continue (CD) ═════════════════════════
+
+  # ── 1. Publier les images de ce commit, étiquetées avec son identifiant ───
+  publier-images:
+    name: Publier les images Docker
+    needs: [moteur-python, api-spring, dashboard, extension, docker]
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Construire les images
+        run: |
+          cp .env.example .env
+          docker compose build
+      - name: Se connecter au registre d'images de GitHub
+        env:
+          JETON: ${{ github.token }}
+        run: echo "$JETON" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Publier les images
+        run: |
+          for image in engine backend dashboard; do
+            cible="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/spylens-$image:$GITHUB_SHA"
+            docker tag "spylens-$image" "$cible"
+            docker push --quiet "$cible"
+          done
+
+  # ── 2. Démarrer SpyLens avec les images publiées, puis les valider ────────
+  verifier-livraison:
+    name: Tester les images publiées
+    needs: publier-images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      COMPOSE_FILE: docker-compose.prod.yml
+      SPYLENS_VERSION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Se connecter au registre d'images de GitHub
+        env:
+          JETON: ${{ github.token }}
+        run: echo "$JETON" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Télécharger les images publiées
+        run: |
+          cp .env.example .env
+          docker compose pull --quiet
+      - name: Démarrer la plateforme sans rien compiler
+        run: docker compose up -d --no-build --wait --wait-timeout 180
+      - name: Test de fumée
+        run: sh .github/scripts/test-fumee.sh
+      - name: Charger la démonstration et la vérifier
+        run: |
+          sh demo/charger-demo.sh
+          token=$(curl -fsS -X POST -H 'Content-Type: application/json' \
+            -d '{"email":"demo@spylens.test","password":"spylens-demo"}' \
+            http://localhost:8080/auth/login | jq -r .token)
+          test "$(curl -fsS -H "Authorization: Bearer $token" "http://localhost:8080/dashboard/summary?days=7" | jq .followedProducts)" -eq 15
+          echo "Démonstration OK"
+      # « latest » (ou le numéro de version) ne désigne que des images déjà testées
+      - name: Valider les images
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/v*) etiquette="${GITHUB_REF_NAME#v}" ;;
+            *)            etiquette="latest" ;;
+          esac
+          echo "**Images publiées et testées :**" >> "$GITHUB_STEP_SUMMARY"
+          for image in engine backend dashboard; do
+            depot="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/spylens-$image"
+            docker buildx imagetools create --tag "$depot:$etiquette" "$depot:$GITHUB_SHA"
+            echo "- \`$depot:$etiquette\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Journaux des conteneurs en cas d'échec
+        if: failure()
+        run: docker compose ps -a && docker compose logs --tail=150
+      - name: Arrêter la plateforme
+        if: always()
+        run: docker compose down -v
+
+  # ── 3. Page de téléchargement, seulement pour une version (tag v1.2.3) ────
+  publier-version:
+    name: Publier la version
+    needs: verifier-livraison
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read # récupérer l'extension construite par le job « extension »
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Vérifier que l'extension porte le numéro de la version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          test "$(jq -r .version spylens-extension/manifest.json)" = "$version" \
+            || { echo "Mettre « $version » dans spylens-extension/manifest.json, puis recréer le tag."; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Préparer les fichiers à télécharger
+        run: |
+          mkdir livraison
+          gh run download "$GITHUB_RUN_ID" --name extension-chrome --dir "spylens-extension-$VERSION"
+          test -f "spylens-extension-$VERSION/manifest.json"
+          zip -qr "livraison/spylens-extension-$VERSION.zip" "spylens-extension-$VERSION"
+          # Le fichier Docker de la version utilise les images de cette version, pas « latest »
+          sed "s/SPYLENS_VERSION:-latest/SPYLENS_VERSION:-$VERSION/" docker-compose.prod.yml > livraison/docker-compose.prod.yml
+          cp .env.example livraison/env.example
+      - name: Créer la page de téléchargement
+        run: |
+          cat > notes.md <<NOTES
+          Plateforme de veille e-commerce : suivi des prix et des stocks, alertes par email, prévision du prix.
+
+          ### Installer sans compiler
+
+          1. Démarrer Docker Desktop.
+          2. Télécharger \`docker-compose.prod.yml\` et \`env.example\` dans un même dossier, puis renommer \`env.example\` en \`.env\`.
+          3. Dans \`.env\`, remplacer les valeurs « a-changer ».
+          4. Dans ce dossier, lancer \`docker compose -f docker-compose.prod.yml up -d\`.
+          5. Ouvrir http://localhost:5173.
+
+          ### Installer l'extension Chrome
+
+          Décompresser \`spylens-extension-$VERSION.zip\`, ouvrir \`chrome://extensions\`, activer le **Mode développeur**, puis **Charger l'extension non empaquetée** et choisir le dossier décompressé.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "SpyLens $VERSION" --notes-file notes.md livraison/*

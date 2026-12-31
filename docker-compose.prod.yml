@@ -1,0 +1,85 @@
+# SpyLens — installer la plateforme SANS compiler, avec les images publiées par le pipeline CI/CD
+#   copy .env.example .env      (puis compléter .env)
+#   docker compose -f docker-compose.prod.yml up -d
+#
+#   Dashboard  http://localhost:5173
+#   API        http://localhost:8080   (Swagger : /swagger-ui.html)
+#   Moteur     http://localhost:8000   (docs : /docs)
+#
+# Pour développer, utiliser docker-compose.yml, qui construit les images à partir du code.
+# Les deux plateformes utilisent les mêmes ports : arrêter l'une avant de démarrer l'autre.
+# Leurs bases de données sont séparées.
+
+name: spylens-prod
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?à définir dans .env}
+      MYSQL_DATABASE: spylens
+      MYSQL_USER: ${MYSQL_USER:-spylens}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?à définir dans .env}
+      TZ: Europe/Paris
+    # Port MySQL non publié : l'API y accède par le réseau interne Docker (« db:3306 »)
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  engine:
+    image: ghcr.io/basmaalami-ing/spylens-engine:${SPYLENS_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "${ENGINE_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  backend:
+    image: ghcr.io/basmaalami-ing/spylens-backend:${SPYLENS_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      engine:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://db:3306/spylens?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${MYSQL_USER:-spylens}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?à définir dans .env}
+      PYTHON_SERVICE_URL: http://engine:8000
+      SCHEDULER_INTERVAL_MS: ${SCHEDULER_INTERVAL_MS:-3600000}
+      CORS_ALLOWED_ORIGINS: http://localhost:${DASHBOARD_PORT:-5173}
+      # Lien « Voir dans SpyLens » des emails d'alerte
+      DASHBOARD_URL: http://localhost:${DASHBOARD_PORT:-5173}
+      # Mode démonstration : simuler un changement de prix chez les boutiques fictives (false pour le couper)
+      SPYLENS_DEMO: ${SPYLENS_DEMO:-true}
+      # Marché vivant : un changement de prix toutes les N minutes chez les boutiques fictives (0 = désactivé)
+      SPYLENS_DEMO_MARKET: ${SPYLENS_DEMO_MARKET:-0}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      TZ: Europe/Paris
+    ports:
+      - "8080:8080" # port fixe : cette adresse est intégrée à l'image du tableau de bord
+
+  dashboard:
+    image: ghcr.io/basmaalami-ing/spylens-dashboard:${SPYLENS_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${DASHBOARD_PORT:-5173}:80"
+
+volumes:
+  db-data:

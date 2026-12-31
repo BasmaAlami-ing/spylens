@@ -10,6 +10,7 @@ COPY src ./src
 RUN mvn -q -B package -DskipTests
 
 FROM eclipse-temurin:21-jre
+LABEL org.opencontainers.image.source="https://github.com/BasmaAlami-ing/spylens"
 WORKDIR /app
 RUN useradd --system --create-home spylens
 COPY --from=build /app/target/*.jar /app/app.jar

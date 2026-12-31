@@ -1,6 +1,6 @@
 # SpyLens : veille concurrentielle e-commerce
 
-[![CI](https://github.com/BasmaAlami-ing/spylens/actions/workflows/ci.yml/badge.svg)](https://github.com/BasmaAlami-ing/spylens/actions/workflows/ci.yml)
+[![CI/CD](https://github.com/BasmaAlami-ing/spylens/actions/workflows/ci.yml/badge.svg)](https://github.com/BasmaAlami-ing/spylens/actions/workflows/ci.yml)
 
 SpyLens surveille les prix et les stocks des boutiques concurrentes, détecte les changements,
 envoie des alertes et aide à décider du bon moment pour agir (prévision et probabilité de baisse).
@@ -77,6 +77,20 @@ compter quelques minutes. Les suivants prennent quelques secondes.
 
 La base MySQL n'est pas exposée sur la machine : l'API y accède par le réseau interne de Docker.
 Les données sont conservées dans le volume `spylens_db-data`.
+
+### Installer sans compiler (images déjà prêtes)
+
+Le pipeline CI/CD publie les images Docker de chaque version testée. Pour les utiliser sur un autre PC,
+sans rien construire, après avoir créé et complété `.env` :
+
+```powershell
+docker compose -f docker-compose.prod.yml up -d
+```
+
+L'extension Chrome prête à installer (fichier zip) est sur la page
+[Releases](https://github.com/BasmaAlami-ing/spylens/releases). Cette installation a sa propre base de
+données et utilise les mêmes ports : arrêter d'abord l'autre avec `docker compose down`. Pour y charger la
+démonstration, lancer d'abord `$env:COMPOSE_FILE = "docker-compose.prod.yml"` dans le même terminal.
 
 ### Commandes utiles
 
@@ -197,7 +211,7 @@ Pour charger la démonstration dans ce MySQL local, lancer d'abord l'API une foi
 tables), puis depuis la racine du projet :
 `mysql -u root -p --default-character-set=utf8mb4 spylens -e "source demo/donnees-demo.sql"`.
 
-## Tests et intégration continue
+## Tests et pipeline CI/CD
 
 ### Lancer les tests en local
 
@@ -210,10 +224,20 @@ tables), puis depuis la racine du projet :
 
 `mvn test` produit aussi le rapport de couverture JaCoCo : `spylens-backend/target/site/jacoco/index.html`.
 
-### Intégration continue (GitHub Actions)
+### Pipeline CI/CD (GitHub Actions)
 
-Le workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) s'exécute à chaque push, sur
-toutes les branches, et à chaque pull request vers `main`. Ses 5 jobs tournent en parallèle :
+```
+Envoi du code ─▶ 5 vérifications ─▶ Publier les images ─▶ Tester les images ─▶ Publier la version
+                 (CI, en parallèle)  Docker (main)          publiées             (tag v1.2.3)
+```
+
+Tout est décrit dans [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Si une étape échoue, les
+suivantes ne démarrent pas : une version cassée n'est jamais livrée.
+
+#### Intégration continue (CI)
+
+Elle s'exécute à chaque push, sur toutes les branches, et à chaque pull request vers `main`. Ses 5 jobs
+tournent en parallèle :
 
 | Job | Ce qu'il vérifie |
 |---|---|
@@ -221,7 +245,7 @@ toutes les branches, et à chaque pull request vers `main`. Ses 5 jobs tournent 
 | API Spring Boot (JUnit + JaCoCo) | Tests JUnit sur H2 ; nombre de tests et couverture affichés dans le résumé |
 | Dashboard (Vitest + build) | Tests Vitest, vérification TypeScript et build de production |
 | Extension Chrome (tsc + build) | Vérification TypeScript et build de l'extension |
-| Plateforme Docker (build + démarrage) | Build des 4 images, démarrage complet, puis test de fumée : santé du moteur, Swagger, inscription et connexion (MySQL), page du dashboard ; chargement de la démonstration (deux fois, sans doublon) et vérification de son contenu |
+| Plateforme Docker (build + démarrage) | Build des 3 images, démarrage complet, puis test de fumée : santé du moteur, Swagger, inscription et connexion (MySQL), page du dashboard ; chargement de la démonstration (deux fois, sans doublon) et vérification de son contenu |
 
 Si un seul job échoue, le commit apparaît en rouge (❌) sur GitHub et le badge en haut de cette page
 passe à « failing ». Le détail se lit dans l'onglet **Actions** du dépôt : job en échec, puis étape
@@ -232,6 +256,30 @@ Chaque exécution publie des fichiers à télécharger en bas de sa page (conser
 - `couverture-jacoco` : rapport HTML de couverture de l'API ;
 - `extension-chrome` : extension prête à charger dans Chrome (« Charger l'extension non empaquetée ») ;
 - `rapports-surefire` : rapports détaillés des tests Java, seulement en cas d'échec.
+
+#### Livraison continue (CD)
+
+Elle démarre seulement si les 5 vérifications réussissent :
+
+| Job | Quand | Ce qu'il fait |
+|---|---|---|
+| Publier les images Docker | push sur `main` ou version | Envoie les images du moteur, de l'API et du tableau de bord sur `ghcr.io`, le registre de GitHub |
+| Tester les images publiées | ensuite | Télécharge ces images, démarre SpyLens avec [`docker-compose.prod.yml`](docker-compose.prod.yml), refait le test de fumée et charge la démonstration ; les images reçoivent alors l'étiquette `latest` ou le numéro de la version |
+| Publier la version | tag `v1.2.3` | Crée la page [Releases](https://github.com/BasmaAlami-ing/spylens/releases) avec l'extension Chrome en zip, le fichier Docker et le modèle de configuration |
+
+Aucun mot de passe n'est enregistré dans le pipeline : GitHub fournit un jeton temporaire à chaque
+exécution, et les images sont construites à partir du dépôt, qui ne contient pas `.env`.
+
+**Publier une nouvelle version** : mettre son numéro dans `spylens-extension/manifest.json`, envoyer le
+commit sur `main`, puis créer le tag :
+
+```powershell
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+SpyLens n'est pas hébergé sur Internet : le pipeline livre une version prête à installer. La mettre en
+ligne demanderait un serveur et une adresse HTTPS.
 
 ## Problèmes fréquents
 

@@ -1,5 +1,6 @@
 # SpyLens — moteur Python : extraction (US01-US04) + Machine Learning (US24, US25) (US31)
 FROM python:3.12-slim
+LABEL org.opencontainers.image.source="https://github.com/BasmaAlami-ing/spylens"
 
 # libgomp1 : bibliothèque OpenMP nécessaire à XGBoost
 RUN apt-get update \
