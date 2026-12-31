@@ -22,7 +22,7 @@ public interface ProductEventRepository extends JpaRepository<ProductEvent, Long
     List<Object[]> countByTypeForUser(@Param("userId") Long userId, @Param("since") Instant since);
 
     @Query("select e from ProductEvent e join fetch e.product p join fetch p.store " +
-           "where e.occurredAt >= :since and p.id in (" + FOLLOWED + ") order by e.occurredAt desc")
+           "where e.occurredAt >= :since and p.id in (" + FOLLOWED + ") order by e.occurredAt desc, e.id desc")
     List<ProductEvent> recentForUser(@Param("userId") Long userId, @Param("since") Instant since, Pageable page);
 
     /** Dates des changements (hors type exclu) depuis {@code since} : activité jour par jour. */

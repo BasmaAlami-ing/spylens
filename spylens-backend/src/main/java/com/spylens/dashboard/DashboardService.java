@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,7 +46,12 @@ public class DashboardService {
         User user = userRepo.findByEmail(email)
                 .orElseThrow(() -> new IllegalStateException("Utilisateur introuvable"));
         Instant now = Instant.now();
-        Instant since = now.minus(days, ChronoUnit.DAYS);
+        // La période compte des jours entiers (aujourd'hui compris, heure de Paris) : les indicateurs et la
+        // courbe jour par jour portent ainsi exactement sur les mêmes changements
+        LocalDate today = LocalDate.now(PARIS);
+        LocalDate firstDay = today.minusDays(days - 1);
+        Instant since = firstDay.atStartOfDay(PARIS).toInstant();
+        Instant previousSince = firstDay.minusDays(days).atStartOfDay(PARIS).toInstant();
 
         Map<String, Long> byType = new LinkedHashMap<>();
         for (Object[] row : eventRepo.countByTypeForUser(user.getId(), since)) {
@@ -71,7 +75,6 @@ public class DashboardService {
 
         // Activité jour par jour (heure de Paris) et comparaison avec la période précédente
         ProductEvent.EventType excluded = ProductEvent.EventType.PRICE_ANOMALY;
-        LocalDate today = LocalDate.now(PARIS);
         Map<LocalDate, Long> perDay = new LinkedHashMap<>();
         for (int i = days - 1; i >= 0; i--) perDay.put(today.minusDays(i), 0L);
         for (Instant t : eventRepo.changeTimesForUser(user.getId(), since, excluded)) {
@@ -80,7 +83,7 @@ public class DashboardService {
         List<DashboardSummaryDto.DayCount> activity = perDay.entrySet().stream()
                 .map(e -> new DashboardSummaryDto.DayCount(e.getKey().toString(), e.getValue()))
                 .toList();
-        long previous = eventRepo.countChangesForUser(user.getId(), since.minus(days, ChronoUnit.DAYS), since, excluded);
+        long previous = eventRepo.countChangesForUser(user.getId(), previousSince, since, excluded);
         long added = watchlistRepo.countByUserIdAndProductIsNotNullAndAddedAtGreaterThanEqual(user.getId(), since);
 
         return new DashboardSummaryDto(
