@@ -72,21 +72,21 @@ export default function ComparePage({ token, params, onUnauthorized }: Props) {
       {(error || listError) && <div className="alert alert--error">{error || listError}</div>}
       {products && products.length === 0 && !params.get("product") && <EmptyFollowed />}
 
+      {data && summary && summary.stores > 1 && (
+        <div className="stats" aria-busy={loading}>
+          <Stat label="Prix le plus bas" value={formatPrice(summary.min, cur)} main />
+          <Stat label="Prix le plus haut" value={formatPrice(summary.max, cur)} />
+          <Stat label={`Écart${summary.spread ? ` (${summary.spreadPct} %)` : ""}`} value={formatPrice(summary.spread, cur)} />
+          <Stat label="Boutiques en stock" value={`${summary.inStock} sur ${summary.stores}`} />
+        </div>
+      )}
+
       {data && summary && (
         <section className="card" aria-busy={loading}>
           <div className="chart-card__head">
-            <h2 className="card__title">{data.title}</h2>
+            <h2 className="card__title chart-card__title"><span>{data.title} <span className="muted">· {plural(summary.stores, "boutique")}</span></span></h2>
             <a className="link-action" href={routeHref("prices", { product: data.productId })}>Voir la courbe de prix <ArrowRight className="icon" size={14} aria-hidden /></a>
           </div>
-
-          <p className="compare__summary">
-            {plural(summary.stores, "boutique")}
-            {summary.min != null && summary.max != null && summary.stores > 1 && (
-              <> · de <strong>{formatPrice(summary.min, cur)}</strong> à <strong>{formatPrice(summary.max, cur)}</strong>
-                {summary.spread ? <> · écart {formatPrice(summary.spread, cur)} ({summary.spreadPct} %)</> : null}</>
-            )}
-            {" · "}{summary.inStock} en stock
-          </p>
 
           {rows.length <= 1 && (
             <p className="empty">
@@ -147,6 +147,15 @@ export default function ComparePage({ token, params, onUnauthorized }: Props) {
           )}
         </section>
       )}
+    </div>
+  );
+}
+
+function Stat({ label, value, main }: { label: string; value: string; main?: boolean }) {
+  return (
+    <div className="stat">
+      <div className="stat__label">{label}</div>
+      <div className={`stat__value${main ? " compare__best" : ""}`}>{value}</div>
     </div>
   );
 }
