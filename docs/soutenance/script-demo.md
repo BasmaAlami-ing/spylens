@@ -93,8 +93,10 @@ Onglet 2, fiche du casque Sony chez TechMarket.
 
 Onglet 3, page **Vue d'ensemble**, période **7 j**.
 
-- 15 produits suivis, 14 changements cette semaine (11 baisses, 2 hausses, 1 retour en stock,
+- 15 produits suivis, 17 changements cette semaine (13 baisses, 3 hausses, 1 retour en stock,
   1 prix anormal), 8 alertes actives, 3 boutiques.
+- **Activité des concurrents** : la courbe des changements jour par jour, avec le jour le plus actif.
+- **À voir en premier** : les dernières baisses et hausses les plus fortes ; un clic ouvre la courbe du produit.
 - Dans **Derniers changements**, montrer le Dyson V15 à **64,90 €** au lieu de 649 € chez TechMarket.
   > « Probablement une erreur de prix du concurrent : SpyLens l'a signalée tout de suite. »
 
@@ -137,7 +139,7 @@ jusqu'au panneau **Mode démonstration**.
 
 Onglet 4, GitHub Actions (ou la capture de la veille).
 
-> « 328 tests automatiques : 198 pour l'API, 79 pour le moteur Python, 51 pour le tableau de bord.
+> « 331 tests automatiques : 198 pour l'API, 79 pour le moteur Python, 54 pour le tableau de bord.
 > 91 % des lignes de l'API sont couvertes. À chaque push, 5 jobs vérifient tout le projet, jusqu'au
 > démarrage complet de la plateforme Docker et au chargement de la démonstration. »
 
