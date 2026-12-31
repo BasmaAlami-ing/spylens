@@ -190,21 +190,17 @@ a { color: var(--accent-text); }
 .login { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); background: var(--surface); }
 .login__aside {
   display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 48px;
-  background: #0f172a; color: #e2e8f0; position: relative; overflow: hidden;
+  background: var(--side-bg); position: relative; overflow: hidden;
 }
-.login__aside::after {
-  content: ""; position: absolute; right: -120px; bottom: -120px; width: 380px; height: 380px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.35), transparent 70%);
-}
-.login__aside .brand__name { color: #fff; }
-.login__aside .brand__tag { color: #94a3b8; }
-.login__pitch h2 { font-size: 34px; line-height: 1.15; letter-spacing: -0.6px; color: #fff; max-width: 440px; }
-.login__pitch p { margin-top: 14px; color: #94a3b8; max-width: 440px; font-size: 15px; }
+.login__aside > * { position: relative; z-index: 1; }
+.login__aside > .login__curve { position: absolute; z-index: 0; right: 0; bottom: 0; width: 100%; height: 24%; color: var(--accent); }
+.login__pitch h2 { font-size: 34px; line-height: 1.15; letter-spacing: -0.6px; max-width: 440px; }
+.login__pitch p { margin-top: 14px; color: var(--muted); max-width: 440px; font-size: 15px; }
 .login__points { list-style: none; display: grid; gap: 14px; margin-top: 28px; }
-.login__points li { display: flex; gap: 12px; align-items: flex-start; color: #cbd5e1; }
-.login__points .icon { color: #60a5fa; margin-top: 2px; }
-.login__points strong { color: #fff; display: block; font-weight: 600; }
-.login__foot { font-size: 12px; color: #64748b; position: relative; z-index: 1; }
+.login__points li { display: flex; gap: 12px; align-items: flex-start; color: var(--muted); }
+.login__points .icon { color: var(--accent); margin-top: 2px; }
+.login__points strong { color: var(--text); display: block; font-weight: 600; }
+.login__foot { font-size: 12px; color: var(--muted); }
 .login__panel { display: grid; place-items: center; padding: 32px 24px; background: var(--bg); }
 .login__card { width: 100%; max-width: 380px; }
 .login__title { font-size: 24px; font-weight: 700; letter-spacing: -0.4px; }
