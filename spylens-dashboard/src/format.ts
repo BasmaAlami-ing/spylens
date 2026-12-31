@@ -76,7 +76,7 @@ export function shortDay(isoDate: string): string {
 }
 
 /** Sur la courbe de prix, seules la dernière baisse et les baisses d'au moins 3 % ont une étiquette
- *  (les petites baisses régulières gardent leur point vert, sans texte qui se chevauche). */
+ *  (les petites baisses régulières gardent leur point, sans texte qui se chevauche). */
 export const LABELLED_DROP_PCT = 3;
 export function showDropLabel(pct: number, latest: boolean): boolean {
   return latest || Math.abs(pct) >= LABELLED_DROP_PCT;
