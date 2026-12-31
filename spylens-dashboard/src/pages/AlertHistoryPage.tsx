@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Mail, Send } from "lucide-react";
+import { Bell, Mail, Send } from "lucide-react";
 import { apiGet, apiPost, UnauthorizedError } from "../api";
 import { EVENT_LABELS, EVENT_TONE, formatChange, formatFullDate, formatPrice, plural } from "../format";
 import { navigate, routeHref } from "../route";
@@ -105,25 +105,6 @@ export default function AlertHistoryPage({ token, params, onUnauthorized }: Prop
           <p className="page__sub">Les alertes déclenchées sur vos produits suivis, des plus récentes aux plus anciennes.</p>
         </div>
         <div className="toolbar toolbar--wrap">
-          <label className="select">
-            <span className="visually-hidden">Filtrer par produit</span>
-            <select value={productId} onChange={(e) => filter({ product: e.target.value })}>
-              <option value="">Tous les produits</option>
-              {data?.products.map((p) => (
-                <option key={p.id} value={p.id}>{p.title} · {p.storeDomain}</option>
-              ))}
-            </select>
-          </label>
-          <label className="select">
-            <span className="visually-hidden">Filtrer par type</span>
-            <select value={type} onChange={(e) => filter({ type: e.target.value })}>
-              <option value="">Tous les types</option>
-              {data?.types.map((t) => <option key={t} value={t}>{EVENT_LABELS[t] ?? t}</option>)}
-            </select>
-          </label>
-          {filtered && (
-            <button className="btn btn--ghost" onClick={() => navigate("alerts")}>Effacer les filtres</button>
-          )}
           <ExportButton path={withQuery("/exports/alerts.csv", { productId, type })} token={token}
                         fallbackName="spylens-alertes.csv" onUnauthorized={onUnauthorized}
                         disabled={data?.total === 0} />
@@ -139,10 +120,34 @@ export default function AlertHistoryPage({ token, params, onUnauthorized }: Prop
       {error && <div className="alert alert--error">{error}</div>}
 
       <section className="card" aria-busy={loading}>
-        <h2 className="card__title">
-          {data ? plural(data.total, "alerte déclenchée", "alertes déclenchées") : "Chargement…"}
-          {filtered && <span className="muted"> · filtrées</span>}
-        </h2>
+        <div className="card__head history__head">
+          <h2 className="card__title">
+            <Bell className="icon" size={17} aria-hidden />
+            {data ? plural(data.total, "alerte déclenchée", "alertes déclenchées") : "Chargement…"}
+            {filtered && <span className="muted"> · filtrées</span>}
+          </h2>
+          <div className="toolbar toolbar--wrap">
+            <label className="select">
+              <span className="visually-hidden">Filtrer par produit</span>
+              <select value={productId} onChange={(e) => filter({ product: e.target.value })}>
+                <option value="">Tous les produits</option>
+                {data?.products.map((p) => (
+                  <option key={p.id} value={p.id}>{p.title} · {p.storeDomain}</option>
+                ))}
+              </select>
+            </label>
+            <label className="select">
+              <span className="visually-hidden">Filtrer par type</span>
+              <select value={type} onChange={(e) => filter({ type: e.target.value })}>
+                <option value="">Tous les types</option>
+                {data?.types.map((t) => <option key={t} value={t}>{EVENT_LABELS[t] ?? t}</option>)}
+              </select>
+            </label>
+            {filtered && (
+              <button className="btn btn--ghost" onClick={() => navigate("alerts")}>Effacer les filtres</button>
+            )}
+          </div>
+        </div>
 
         {data && data.total === 0 && (
           <p className="empty">
