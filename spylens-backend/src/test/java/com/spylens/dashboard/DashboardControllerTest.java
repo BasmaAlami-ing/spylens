@@ -98,8 +98,12 @@ class DashboardControllerTest {
     }
 
     private void event(Product p, ProductEvent.EventType type, int daysAgo) {
+        eventAt(p, type, Instant.now().minus(daysAgo, ChronoUnit.DAYS));
+    }
+
+    private void eventAt(Product p, ProductEvent.EventType type, Instant occurredAt) {
         ProductEvent e = new ProductEvent(p, type, BigDecimal.valueOf(100), BigDecimal.valueOf(90));
-        e.setOccurredAt(Instant.now().minus(daysAgo, ChronoUnit.DAYS));
+        e.setOccurredAt(occurredAt);
         eventRepo.save(e);
     }
 
@@ -129,16 +133,25 @@ class DashboardControllerTest {
 
     @Test
     void activity_per_day_and_comparison_with_the_previous_period() throws Exception {
+        // Limite de la période : 7 jours entiers. Juste avant le premier jour → période précédente,
+        // dans les indicateurs comme dans la courbe ; au début du premier jour → période en cours.
+        java.time.ZoneId paris = java.time.ZoneId.of("Europe/Paris");
+        Instant firstDay = java.time.LocalDate.now(paris).minusDays(6).atStartOfDay(paris).toInstant();
+        eventAt(p2, ProductEvent.EventType.PRICE_DROP, firstDay.minusSeconds(60));
+        eventAt(p3, ProductEvent.EventType.PRICE_DROP, firstDay);
+
         summary(tokenA, "")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activity.length()").value(7))                 // un point par jour
                 .andExpect(jsonPath("$.activity[6].date").value(java.time.LocalDate.now(java.time.ZoneId.of("Europe/Paris")).toString()))
-                .andExpect(jsonPath("$.previousChanges").value(1))                   // hausse d'il y a 10 jours
+                .andExpect(jsonPath("$.changes").value(3))
+                .andExpect(jsonPath("$.activity[0].changes").value(1))               // début du premier jour
+                .andExpect(jsonPath("$.previousChanges").value(2))                   // hausse d'il y a 10 jours + veille du premier jour
                 .andExpect(jsonPath("$.followedAdded").value(3));
         String body = summary(tokenA, "").andReturn().getResponse().getContentAsString();
         long total = 0;
         for (var d : new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).get("activity")) total += d.get("changes").asLong();
-        org.assertj.core.api.Assertions.assertThat(total).isEqualTo(2);                // hors prix anormal, comme « changes »
+        org.assertj.core.api.Assertions.assertThat(total).isEqualTo(3);                // hors prix anormal, comme « changes »
     }
 
     @Test
