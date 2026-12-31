@@ -61,7 +61,11 @@ export default function Login({ onLogin, theme, onToggleTheme }: Props) {
             ))}
           </ul>
         </div>
-        <p className="login__foot">© 2026 SpyLens · Projet de fin d'études</p>
+        <p className="login__foot">© 2026 SpyLens · Projet de fin d'année</p>
+        <svg className="login__curve" viewBox="0 0 600 260" preserveAspectRatio="none" aria-hidden>
+          <path d="M0 60H110V96H230V70H330V130H450V168H600V260H0Z" fill="currentColor" opacity="0.08" />
+          <path d="M0 60H110V96H230V70H330V130H450V168H600" fill="none" stroke="currentColor" strokeWidth="2" opacity="0.35" vectorEffect="non-scaling-stroke" />
+        </svg>
       </aside>
 
       <section className="login__panel" style={{ position: "relative" }}>
