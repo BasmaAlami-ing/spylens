@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiGet, UnauthorizedError } from "../api";
-import { formatDateTime, formatPrice, plural } from "../format";
+import { formatChange, formatDateTime, formatPrice, plural } from "../format";
 import { navigate, routeHref } from "../route";
 import ProductSelect, { EmptyFollowed, useFollowedProducts } from "../components/ProductSelect";
 import ExportButton from "../components/ExportButton";
@@ -43,8 +43,6 @@ interface Props {
   params: URLSearchParams;
   onUnauthorized: () => void;
 }
-
-const signedPct = (v: number) => `${v > 0 ? "+" : ""}${v.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
 
 export default function PriceChartPage({ token, email, params, onUnauthorized }: Props) {
   const { products, error: listError } = useFollowedProducts(token, onUnauthorized);
@@ -171,7 +169,7 @@ export default function PriceChartPage({ token, email, params, onUnauthorized }:
             <Stat label={`Plus haut (${days} j)`} value={chart.stats ? formatPrice(chart.stats.max, cur) : "—"} />
             <Stat
               label={`Variation (${days} j)`}
-              value={chart.stats ? signedPct(chart.stats.changePct) : "—"}
+              value={formatChange(chart.stats?.changePct)}
               tone={!chart.stats ? undefined : chart.stats.changePct < 0 ? "down" : chart.stats.changePct > 0 ? "up" : undefined}
             />
           </div>
@@ -222,7 +220,7 @@ export default function PriceChartPage({ token, email, params, onUnauthorized }:
               <p className="empty">Aucune baisse de prix sur les {days} derniers jours.</p>
             ) : (
               <div className="table-wrap">
-                <table className="table">
+                <table className="table drops">
                   <thead>
                     <tr><th>Date</th><th className="num">Ancien prix</th><th className="num">Nouveau prix</th><th className="num">Baisse</th></tr>
                   </thead>
@@ -232,7 +230,7 @@ export default function PriceChartPage({ token, email, params, onUnauthorized }:
                         <td className="nowrap">{formatDateTime(d.date)}{d.latest && <span className="chip chip--green" style={{ marginLeft: 8 }}>dernière</span>}</td>
                         <td className="num muted">{formatPrice(d.oldPrice, cur)}</td>
                         <td className="num strong">{formatPrice(d.newPrice, cur)}</td>
-                        <td className="num down">{signedPct(d.pct)}</td>
+                        <td className="num down strong">{formatChange(d.pct)}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -320,11 +320,22 @@ a { color: var(--accent-text); }
 .select select:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+/* Chiffres du produit : un seul bandeau, cellules séparées par un filet */
+.stats {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin-bottom: 16px; overflow: hidden;
+  background: var(--border); border: 1px solid var(--border); border-radius: var(--radius);
+}
 .stats[aria-busy="true"] .stat__value { opacity: 0.4; }
-.stat { padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.stat { padding: 14px 20px; background: var(--surface); }
 .stat__label { font-size: 12px; font-weight: 500; color: var(--muted); }
 .stat__value { margin-top: 2px; font-size: 22px; font-weight: 700; letter-spacing: -0.3px; font-variant-numeric: tabular-nums; transition: opacity .15s; }
+/* Baisses détectées : sur téléphone, les quatre colonnes tiennent dans la largeur */
+@media (max-width: 640px) {
+  .drops th, .drops td { padding-left: 8px; padding-right: 8px; }
+  .drops th:first-child, .drops td:first-child { padding-left: 20px; }
+  .drops th:last-child, .drops td:last-child { padding-right: 20px; }
+  .drops .chip { display: none; }
+}
 .down { color: var(--success); }
 .up { color: var(--danger); }
 
