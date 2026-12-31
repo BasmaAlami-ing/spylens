@@ -439,6 +439,28 @@ a { color: var(--accent-text); }
 
 /* ── Écrans moyens et petits ──────────────────────────────── */
 .backdrop { display: none; }
+/* Ordinateur : menu horizontal en haut. Sur téléphone, il reste dans le panneau ouvert par ☰ */
+@media (min-width: 861px) {
+  .shell { display: block; }
+  .sidebar {
+    height: 64px; flex-direction: row; align-items: center; gap: 24px; padding: 0 32px;
+    border-right: 0; border-bottom: 1px solid var(--border);
+  }
+  .brand { padding: 0; }
+  .nav { flex-direction: row; gap: 4px; overflow: visible; }
+  .nav > div { display: contents; }
+  .nav__group { display: none; }
+  .nav__item { width: auto; white-space: nowrap; }
+  .account { padding: 0; border-top: 0; }
+  .account__info { max-width: 170px; }
+  .topbar { top: 64px; }
+}
+@media (min-width: 861px) and (max-width: 1160px) {
+  .sidebar { gap: 14px; padding: 0 16px; }
+  .brand__name, .account__info { display: none; }
+  .nav { gap: 0; }
+  .nav__item { gap: 7px; font-size: 13px; }
+}
 @media (max-width: 1100px) {
   .kpis, .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-2 { grid-template-columns: 1fr; }
