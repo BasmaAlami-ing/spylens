@@ -10,7 +10,7 @@ import {
 import { useChartColors } from "../theme";
 
 // ---------------------------------------------------------------------------
-// Courbe de prix « aire douce » : paliers arrondis sur une zone remplie, baisses en vert,
+// Courbe de prix « aire douce » : paliers arrondis sur une zone remplie, baisses marquées d'un point,
 // prix actuel étiqueté et prévision en pointillés avec son intervalle à 80 %.
 // ---------------------------------------------------------------------------
 
@@ -61,7 +61,7 @@ export default function PriceCurve({ rows, history, drops, start, end, now, curr
     : 0;
   // Place à droite pour le prix prévu, ou pour le prix actuel quand il n'y a pas de prévision
   const right = hasForecast || currentSide === "left" ? 78 : pillWidth(currentText) + 14;
-  // Quand la dernière baisse vient d'avoir lieu, son point vert sert déjà de repère du prix actuel
+  // Quand la dernière baisse vient d'avoir lieu, son point sert déjà de repère du prix actuel
   const justDropped = drops.some((d) => now - d.t < labelSpan(14));
 
   return (
