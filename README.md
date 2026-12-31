@@ -299,3 +299,4 @@ ligne demanderait un serveur et une adresse HTTPS.
 - Probabilité de baisse (XGBoost) : [`docs/ml/US25-probabilite-baisse.md`](docs/ml/US25-probabilite-baisse.md)
 - Moteur d'extraction : [`spylens/README.md`](spylens/README.md)
 - Dashboard : [`spylens-dashboard/README.md`](spylens-dashboard/README.md)
+- Extension Chrome : [`spylens-extension/README.md`](spylens-extension/README.md)
