@@ -219,7 +219,7 @@ tables), puis depuis la racine du projet :
 |---|---|---|
 | API (JUnit, base H2 en mémoire) | `cd spylens-backend` · `mvn test` | 198 |
 | Moteur Python (pytest) | `cd spylens` · `python -m pytest` | 79 |
-| Dashboard (Vitest) | `cd spylens-dashboard` · `npm test` | 51 |
+| Dashboard (Vitest) | `cd spylens-dashboard` · `npm test` | 54 |
 | Extension Chrome (vérification TypeScript) | `cd spylens-extension` · `npx tsc --noEmit -p .` | — |
 
 `mvn test` produit aussi le rapport de couverture JaCoCo : `spylens-backend/target/site/jacoco/index.html`.
