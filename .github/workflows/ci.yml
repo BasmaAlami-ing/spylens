@@ -7,6 +7,8 @@
 # CD, seulement si les 6 jobs réussissent :
 #   push sur main   → images Docker publiées sur ghcr.io, testées, puis étiquetées « latest »
 #   tag « v1.2.3 »  → la même chose avec l'étiquette « 1.2.3 », puis page de téléchargement (Release)
+#   Les images testées sont aussi copiées sur Docker Hub, si le compte est configuré dans GitHub :
+#   variable DOCKERHUB_USERNAME (identifiant) et secret DOCKERHUB_TOKEN (jeton d'accès « Read & Write »)
 
 name: CI/CD
 
@@ -329,7 +331,39 @@ jobs:
         if: always()
         run: docker compose down -v
 
-  # ── 3. Page de téléchargement, seulement pour une version (tag v1.2.3) ────
+  # ── 3. Copier les images testées sur Docker Hub ───────────────────────────
+  # Job séparé : une panne de Docker Hub ne bloque pas la publication d'une version
+  docker-hub:
+    name: Publier sur Docker Hub
+    needs: verifier-livraison
+    if: vars.DOCKERHUB_USERNAME != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPTE: ${{ vars.DOCKERHUB_USERNAME }}
+    steps:
+      - name: Se connecter à Docker Hub
+        env:
+          JETON: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          test -n "$JETON" || { echo "::error::Le secret DOCKERHUB_TOKEN manque dans les réglages du dépôt GitHub."; exit 1; }
+          echo "$JETON" | docker login -u "$COMPTE" --password-stdin
+      # Copie de registre à registre : ce sont exactement les images testées, rien n'est reconstruit
+      - name: Copier les images testées
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/v*) etiquette="${GITHUB_REF_NAME#v}" ;;
+            *)            etiquette="latest" ;;
+          esac
+          echo "**Images publiées sur Docker Hub :**" >> "$GITHUB_STEP_SUMMARY"
+          for image in engine backend dashboard; do
+            source="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/spylens-$image:$GITHUB_SHA"
+            cible="docker.io/$COMPTE/spylens-$image"
+            docker buildx imagetools create --tag "$cible:$GITHUB_SHA" --tag "$cible:$etiquette" "$source"
+            echo "- [\`$COMPTE/spylens-$image:$etiquette\`](https://hub.docker.com/r/$COMPTE/spylens-$image)" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  # ── 4. Page de téléchargement, seulement pour une version (tag v1.2.3) ────
   publier-version:
     name: Publier la version
     needs: verifier-livraison
