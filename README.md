@@ -272,10 +272,27 @@ Elle démarre seulement si les 6 vérifications réussissent :
 |---|---|---|
 | Publier les images Docker | push sur `main` ou version | Envoie les images du moteur, de l'API et du tableau de bord sur `ghcr.io`, le registre de GitHub |
 | Tester les images publiées | ensuite | Télécharge ces images, démarre SpyLens avec [`docker-compose.prod.yml`](docker-compose.prod.yml), refait le test de fumée et charge la démonstration ; les images reçoivent alors l'étiquette `latest` ou le numéro de la version |
+| Publier sur Docker Hub | ensuite | Copie les images testées sur Docker Hub, avec l'étiquette `latest` (ou le numéro de la version) et le numéro du commit |
 | Publier la version | tag `v1.2.3` | Crée la page [Releases](https://github.com/BasmaAlami-ing/spylens/releases) avec l'extension Chrome en zip, le fichier Docker et le modèle de configuration |
 
-Aucun mot de passe n'est enregistré dans le pipeline : GitHub fournit un jeton temporaire à chaque
-exécution, et les images sont construites à partir du dépôt, qui ne contient pas `.env`.
+Aucun mot de passe n'est écrit dans le dépôt : GitHub fournit un jeton temporaire à chaque exécution,
+celui de Docker Hub est un secret du dépôt, et les images sont construites sans le fichier `.env`.
+
+**Images sur Docker Hub** : elles sont publiques, aucun compte n'est nécessaire pour les télécharger.
+
+| Image | Contenu |
+|---|---|
+| [`alamibasma/spylens-engine`](https://hub.docker.com/r/alamibasma/spylens-engine) | Moteur Python : extraction et Machine Learning |
+| [`alamibasma/spylens-backend`](https://hub.docker.com/r/alamibasma/spylens-backend) | API Spring Boot |
+| [`alamibasma/spylens-dashboard`](https://hub.docker.com/r/alamibasma/spylens-dashboard) | Tableau de bord |
+
+```powershell
+docker pull alamibasma/spylens-dashboard:latest
+```
+
+Pour publier sur un autre compte, aller dans **Settings > Secrets and variables > Actions** du dépôt
+GitHub : la variable `DOCKERHUB_USERNAME` contient l'identifiant Docker Hub et le secret
+`DOCKERHUB_TOKEN` un jeton d'accès « Read & Write ». Sans la variable, cette étape est ignorée.
 
 **Publier une nouvelle version** : mettre son numéro dans `spylens-extension/manifest.json`, envoyer le
 commit sur `main`, puis créer le tag :
