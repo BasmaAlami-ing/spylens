@@ -2,3 +2,7 @@
 *.sh   text eol=lf
 # Scripts PowerShell : CRLF, format natif de Windows
 *.ps1  text eol=crlf
+# Terraform : toujours LF, le format de « terraform fmt »
+*.tf      text eol=lf
+*.tfvars  text eol=lf
+*.hcl     text eol=lf

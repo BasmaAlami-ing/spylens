@@ -1,10 +1,10 @@
 # SpyLens — pipeline CI/CD (US32)
 #
 # CI, à chaque push (toutes les branches) et à chaque pull request vers main :
-#   5 jobs en parallèle vérifient les 4 composants et la plateforme Docker complète.
+#   6 jobs en parallèle vérifient les 4 composants, la plateforme Docker complète et l'infrastructure Terraform.
 #   Un seul job en échec rend le commit rouge sur GitHub et bloque la livraison.
 #
-# CD, seulement si les 5 jobs réussissent :
+# CD, seulement si les 6 jobs réussissent :
 #   push sur main   → images Docker publiées sur ghcr.io, testées, puis étiquetées « latest »
 #   tag « v1.2.3 »  → la même chose avec l'étiquette « 1.2.3 », puis page de téléchargement (Release)
 
@@ -218,12 +218,39 @@ jobs:
         if: always()
         run: docker compose down -v
 
+  # ── Infrastructure Terraform : mise en forme, validation et plan (rien n'est créé) ───
+  terraform:
+    name: Infrastructure Terraform (fmt + validate + plan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra
+    env:
+      TF_IN_AUTOMATION: "true"
+      # Valeurs d'exemple, aucun secret : le plan n'est jamais appliqué
+      TF_VAR_db_password: exemple-ci
+      TF_VAR_jwt_secret: valeur-d-exemple-pour-la-ci-32-caracteres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.3"
+      - name: Préparer le dossier (versions figées par .terraform.lock.hcl)
+        run: terraform init -input=false -lockfile=readonly
+      - name: Vérifier la mise en forme
+        run: terraform fmt -check -recursive -diff
+      - name: Vérifier la configuration
+        run: terraform validate
+      - name: Afficher le plan
+        run: terraform plan -input=false
+
   # ═════════════════════════ Livraison continue (CD) ═════════════════════════
 
   # ── 1. Publier les images de ce commit, étiquetées avec son identifiant ───
   publier-images:
     name: Publier les images Docker
-    needs: [moteur-python, api-spring, dashboard, extension, docker]
+    needs: [moteur-python, api-spring, dashboard, extension, docker, terraform]
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     timeout-minutes: 20

@@ -102,6 +102,12 @@ démonstration, lancer d'abord `$env:COMPOSE_FILE = "docker-compose.prod.yml"` d
 | Reconstruire après une modification | `docker compose up -d --build` |
 | Tout effacer, base comprise | `docker compose down -v` |
 
+### Créer la plateforme avec Terraform
+
+Le dossier [`infra/`](infra/README.md) décrit la même plateforme avec Terraform (réseau, volume, base MySQL,
+Adminer et les trois applications), pour trois environnements : dev, recette et prod. Elle utilise d'autres
+ports que Docker Compose (tableau de bord sur `http://localhost:5273`) et sa propre base.
+
 ### Installer l'extension Chrome
 
 ```powershell
@@ -227,7 +233,7 @@ tables), puis depuis la racine du projet :
 ### Pipeline CI/CD (GitHub Actions)
 
 ```
-Envoi du code ─▶ 5 vérifications ─▶ Publier les images ─▶ Tester les images ─▶ Publier la version
+Envoi du code ─▶ 6 vérifications ─▶ Publier les images ─▶ Tester les images ─▶ Publier la version
                  (CI, en parallèle)  Docker (main)          publiées             (tag v1.2.3)
 ```
 
@@ -236,7 +242,7 @@ suivantes ne démarrent pas : une version cassée n'est jamais livrée.
 
 #### Intégration continue (CI)
 
-Elle s'exécute à chaque push, sur toutes les branches, et à chaque pull request vers `main`. Ses 5 jobs
+Elle s'exécute à chaque push, sur toutes les branches, et à chaque pull request vers `main`. Ses 6 jobs
 tournent en parallèle :
 
 | Job | Ce qu'il vérifie |
@@ -246,6 +252,7 @@ tournent en parallèle :
 | Dashboard (Vitest + build) | Tests Vitest, vérification TypeScript et build de production |
 | Extension Chrome (tsc + build) | Vérification TypeScript et build de l'extension |
 | Plateforme Docker (build + démarrage) | Build des 3 images, démarrage complet, puis test de fumée : santé du moteur, Swagger, inscription et connexion (MySQL), page du dashboard ; chargement de la démonstration (deux fois, sans doublon) et vérification de son contenu |
+| Infrastructure Terraform (fmt + validate + plan) | Mise en forme et validité des fichiers de [`infra/`](infra/README.md), puis affichage du plan, sans rien créer |
 
 Si un seul job échoue, le commit apparaît en rouge (❌) sur GitHub et le badge en haut de cette page
 passe à « failing ». Le détail se lit dans l'onglet **Actions** du dépôt : job en échec, puis étape
@@ -259,7 +266,7 @@ Chaque exécution publie des fichiers à télécharger en bas de sa page (conser
 
 #### Livraison continue (CD)
 
-Elle démarre seulement si les 5 vérifications réussissent :
+Elle démarre seulement si les 6 vérifications réussissent :
 
 | Job | Quand | Ce qu'il fait |
 |---|---|---|

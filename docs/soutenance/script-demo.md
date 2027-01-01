@@ -37,7 +37,7 @@ montrer GitHub Actions (étape 7).
    (`SPYLENS_DEMO_MARKET=0`, puis `docker compose up -d`) : il change les prix toutes les 10 minutes.
 8. Faire une répétition complète, chronomètre en main. **Recharger ensuite la démonstration** (étape 4) :
    les changements de prix simulés pendant la répétition sont effacés.
-9. Prendre une capture de la page GitHub Actions (5 jobs verts) au cas où internet manquerait.
+9. Prendre une capture de la page GitHub Actions (6 jobs verts) au cas où internet manquerait.
 
 ### 30 minutes avant
 
@@ -140,7 +140,7 @@ jusqu'au panneau **Mode démonstration**.
 Onglet 4, GitHub Actions (ou la capture de la veille).
 
 > « 331 tests automatiques : 198 pour l'API, 79 pour le moteur Python, 54 pour le tableau de bord.
-> 91 % des lignes de l'API sont couvertes. À chaque push, 5 jobs vérifient tout le projet, jusqu'au
+> 91 % des lignes de l'API sont couvertes. À chaque push, 6 jobs vérifient tout le projet, jusqu'au
 > démarrage complet de la plateforme Docker et au chargement de la démonstration. »
 
 Montrer l'exécution rouge de la branche `ci-demo-echec` : un test volontairement faux a été détecté.
