@@ -1,0 +1,8 @@
+# Dossier des providers et state : jamais dans Git (le state contient les secrets en clair)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+*.tfvars.secret
+# .terraform.lock.hcl, lui, est versionné : il fige la version exacte du provider
